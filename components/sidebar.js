@@ -1,65 +1,106 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
+import { 
+  Home, 
+  TrendingUp, 
+  CheckCircle, 
+  FileText, 
+  DollarSign, 
+  School, 
+  Clock, 
+  MessageSquare, 
+  LogOut, 
+  HelpCircle,
+  User
+} from "lucide-react"; 
 
 export default function Sidebar({ selected, onSelect }) {
+  const router = useRouter();
+
   const modules = [
-    { name: "Home", icon: "🏡" },
-    { name: "Success Probability", icon: "🎯" },
-    { name: "Eligibility Predictor", icon: "📊" },
-    { name: "Document Checker", icon: "📝" },
-    { name: "Cost Estimator", icon: "💵" },
-    { name: "University Compare", icon: "🎓" },
-    { name: "Visa Timeline", icon: "⏳" },
-    { name: "ChatBot", icon: "🤖" },
+    { name: "Home", icon: <Home size={20} /> },
+    { name: "Profile", icon: <User size={20} /> },
+    { name: "Success Probability", icon: <TrendingUp size={20} /> },
+    { name: "Eligibility Predictor", icon: <CheckCircle size={20} /> },
+    { name: "Document Checker", icon: <FileText size={20} /> },
+    { name: "Cost Estimator", icon: <DollarSign size={20} /> },
+    { name: "University Compare", icon: <School size={20} /> },
+    { name: "Visa Timeline", icon: <Clock size={20} /> },
+    { name: "ChatBot", icon: <MessageSquare size={20} /> },
   ];
 
-  const currentUser = {
-    name: "Noor Fatima",
-    role: "Student",
-    app: "SmartVisa AI",
-    avatar: " image.png",
+  const handleLogout = () => {
+    const confirmLogout = window.confirm("Are you sure you want to sign out?");
+    if (confirmLogout) {
+      router.push("/auth/signin");
+    }
   };
 
   return (
-    <div className="flex flex-col justify-between bg-gray-800 w-72 h-screen shadow-xl">
-      {/* Modules */}
-      <div className="p-6 flex-1 overflow-y-auto">
-        <h1 className="text-3xl font-bold mb-8 text-white">SmartVisa</h1>
-        <ul className="space-y-3">
-          {modules.map((module) => (
-            <li
-              key={module.name}
-              onClick={() => onSelect(module.name)}
-              className={`flex items-center p-4 rounded-lg cursor-pointer transition-colors text-lg
-                ${
-                  selected === module.name
-                    ? "bg-gray-700 text-white font-semibold"
-                    : "hover:bg-gray-700 text-gray-300"
-                }`}
-            >
-              <span className="mr-4 text-2xl">{module.icon}</span>
-              <span>{module.name}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* User Profile */}
-      <div className="p-6 border-t border-gray-700 bg-gray-800 rounded-t-xl">
-        <div className="flex items-center space-x-4">
-          <img
-            src={currentUser.avatar}
-            alt="Avatar"
-            className="w-16 h-16 rounded-full object-cover border-2 border-gray-500"
-          />
+    <div className="h-screen w-72 bg-[#0e0e12] border-r border-white/10 flex flex-col justify-between relative z-20 shadow-2xl">
+      
+      {/* Logo */}
+      <div className="p-8 pb-4">
+        <div className="flex items-center gap-3 mb-8">
+          <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20">
+            <span className="text-xl">S</span>
+          </div>
           <div>
-            <p className="font-bold text-white text-xl">{currentUser.name}</p>
-            <p className="text-gray-300 text-sm">{currentUser.role}</p>
-            <p className="text-gray-400 text-xs mt-1">{currentUser.app}</p>
+            <h1 className="text-xl font-bold text-white tracking-wide leading-none">
+              Smart<span className="text-blue-400">Visa</span>
+            </h1>
+            <p className="text-[10px] text-gray-500 font-medium tracking-widest mt-1">AI PORTAL</p>
           </div>
         </div>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 px-2">Menu</p>
       </div>
+
+      {/* Navigation Modules */}
+      <div className="flex-1 overflow-y-auto px-4 space-y-2 scrollbar-hide">
+        {modules.map((module) => {
+          const isActive = selected === module.name;
+          return (
+            <button
+              key={module.name}
+              onClick={() => onSelect(module.name)}
+              className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all duration-300 group
+                ${isActive 
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-900/20" 
+                  : "text-gray-400 hover:bg-white/5 hover:text-white"
+                }
+              `}
+            >
+              <span className={`transition-colors ${isActive ? "text-white" : "group-hover:text-blue-400"}`}>
+                {module.icon}
+              </span>
+              <span className="font-medium text-sm tracking-wide">{module.name}</span>
+              {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_white]"></div>}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Bottom Actions */}
+      <div className="p-4 border-t border-white/5 bg-black/20 backdrop-blur-md space-y-2">
+        
+        {/* ✅ Updated Help Button */}
+        <button 
+          onClick={() => onSelect("Help & Support")} // Dashboard ko bataye ga
+          className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all 
+            ${selected === "Help & Support" ? "bg-blue-600 text-white" : "text-gray-400 hover:bg-white/5 hover:text-white"}`}
+        >
+           <HelpCircle size={20} />
+           <span className="font-medium text-sm">Help & Support</span>
+        </button>
+
+        <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all group">
+           <LogOut size={20} className="group-hover:-translate-x-1 transition-transform"/>
+           <span className="font-medium text-sm">Sign Out</span>
+        </button>
+      </div>
+
     </div>
   );
 }

@@ -1,9 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { 
+  TrendingUp, 
+  School, 
+  Clock, 
+  FileText, 
+  Activity, 
+  Bell, 
+  CheckCircle, 
+  ArrowRight,
+  MessageSquare,
+  Calendar,
+  Sparkles,
+  Zap,
+  Target,
+  ShieldCheck,
+  Plus
+} from "lucide-react"; 
+
+// --- IMPORTS ---
 import Sidebar from "../../components/sidebar";
 import Navbar from "../../components/navbar";
-import UserProfile from "../../components/userprofile";
+import UserProfile from "../../components/userprofile"; 
 import SuccessForm from "../../components/successform";
 import EligibilityForm from "../../components/eligibilityform";
 import DocumentCheckerForm from "../../components/documentchecker";
@@ -12,153 +32,307 @@ import UniversityCompareForm from "../../components/universitycompare";
 import VisaTimelineForm from "../../components/visatimeline";
 import AIResult from "../../components/airesult";
 import ChatBot from "../../components/chatbot";
+import HelpSection from "../../components/helpsection";
 
-import { Line } from "react-chartjs-2";
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+// --- CHART.JS SETUP ---
+import { Line, Doughnut } from "react-chartjs-2";
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement, Filler } from 'chart.js';
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement, Filler);
 
+// --- MAIN DASHBOARD COMPONENT ---
 export default function DashboardPage() {
   const [selectedModule, setSelectedModule] = useState("Home");
   const [prediction, setPrediction] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
+  const [currentDate, setCurrentDate] = useState("");
 
-  const currentUser = { name: "Noor Fatima", avatar: "/default-avatar.png" };
+  useEffect(() => {
+    const date = new Date();
+    setCurrentDate(date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }));
+  }, []);
 
-  const summaryData = [
-    { title: "Predictions Made", value: 128, icon: "📊", module: "Success Probability" },
-    { title: "Total Students", value: 54, icon: "🎓", module: "Eligibility Predictor" },
-    { title: "Chat Sessions", value: 76, icon: "💬", module: "Document Checker" },
-    { title: "Universities Compared", value: 12, icon: "🏫", module: "University Compare" },
-  ];
+  const currentUser = { name: "Noor Fatima", avatar: "/default-avatar.png", plan: "Global Scholar" };
 
-  // ------------------------------
-  // Graph Data Examples
-  // ------------------------------
+  // --- CHART DATA (Enhanced) ---
   const successGraphData = {
-    labels: ["Jan","Feb","Mar","Apr","May"],
-    datasets: [{label:"Success Rate", data:[65,70,80,75,90], borderColor:"rgba(99,102,241,1)", backgroundColor:"rgba(99,102,241,0.2)", tension:0.3}]
+    labels: ["Week 1", "Week 2", "Week 3", "Week 4", "Current"],
+    datasets: [{
+      label: "Visa Probability",
+      data: [60, 65, 72, 78, 87],
+      borderColor: "#8b5cf6", // Violet
+      backgroundColor: "rgba(139, 92, 246, 0.2)",
+      tension: 0.4,
+      fill: true,
+      pointBackgroundColor: "#fff",
+      pointBorderColor: "#8b5cf6",
+      pointRadius: 4,
+    }]
   };
 
-  const eligibilityGraphData = {
-    labels: ["Jan","Feb","Mar","Apr","May"],
-    datasets: [{label:"Eligibility Rate", data:[50,60,70,65,80], borderColor:"rgba(16,185,129,1)", backgroundColor:"rgba(16,185,129,0.2)", tension:0.3}]
-  };
-
-  const chatGraphData = {
-    labels: ["Jan","Feb","Mar","Apr","May"],
-    datasets: [{label:"Chat Activity", data:[30,40,35,50,45], borderColor:"rgba(239,68,68,1)", backgroundColor:"rgba(239,68,68,0.2)", tension:0.3}]
+  const readinessData = {
+    labels: ["Completed", "Remaining"],
+    datasets: [{
+      data: [75, 25],
+      backgroundColor: ["#10b981", "rgba(255,255,255,0.1)"],
+      borderWidth: 0,
+      cutout: "85%",
+    }]
   };
 
   const handleCardClick = (module) => {
     setSelectedModule(module);
-    setPrediction(`${module} detailed info loaded!`);
-  };
-
-  const handleFormSubmit = async (formData, moduleName) => {
-    setPrediction(`${moduleName} prediction/result for input data.`);
   };
 
   const handleChatSubmit = async (message) => {
-    setChatMessages(prev => [...prev, { sender:"user", text:message }]);
-    setChatMessages(prev => [...prev, { sender:"bot", text:`Bot reply: ${message}` }]);
+    setChatMessages(prev => [...prev, { sender: "user", text: message }]);
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0A0A0A] text-white relative overflow-hidden">
+    <div className="flex min-h-screen bg-[#09090b] text-white relative overflow-hidden font-sans selection:bg-purple-500/30">
+      
+      {/* Background Glows */}
+      <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-purple-900/20 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute bottom-[-20%] left-[-10%] w-[600px] h-[600px] bg-blue-900/20 rounded-full blur-[150px] pointer-events-none" />
 
+      {/* 1. SIDEBAR */}
       <Sidebar selected={selectedModule} onSelect={setSelectedModule} />
-      <div className="flex-1 flex flex-col relative z-10">
-        <Navbar />
 
-        <main className="p-6 flex-1 overflow-auto">
+      <div className="flex-1 flex flex-col relative z-10 h-screen">
+        
+        {/* 2. NAVBAR */}
+        <Navbar onModuleSelect={setSelectedModule} />
 
-          {/* ------------------------- */}
-          {/* Home Dashboard */}
-          {/* ------------------------- */}
-          {selectedModule === "Home" && (
-            <>
-              <UserProfile user={currentUser} stats={summaryData} />
-
-              {/* Summary Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                {summaryData.map(card => (
-                  <div
-                    key={card.title}
-                    onClick={() => handleCardClick(card.module)}
-                    className="cursor-pointer flex items-center p-5 bg-white/5 border border-white/10 rounded-3xl shadow-lg backdrop-blur-md hover:scale-105 hover:shadow-blue-500/50 transition-transform duration-300"
-                  >
-                    <div className="w-12 h-12 flex items-center justify-center bg-indigo-800/30 text-indigo-400 rounded-full text-2xl mr-4">
-                      {card.icon}
-                    </div>
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+          
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedModule}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+              className="max-w-7xl mx-auto"
+            >
+              
+              {/* === HOME DASHBOARD VIEW (BENTO GRID STYLE) === */}
+              {selectedModule === "Home" && (
+                <div className="space-y-8">
+                  
+                  {/* HERO SECTION */}
+                  <div className="flex flex-col md:flex-row justify-between items-end gap-6">
                     <div>
-                      <p className="text-gray-300">{card.title}</p>
-                      <p className="text-xl font-semibold text-white">{card.value}</p>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-gray-300 flex items-center gap-1">
+                          <Sparkles size={12} className="text-yellow-400"/> AI Powered Dashboard
+                        </span>
+                      </div>
+                      <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
+                        Welcome, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">{currentUser.name}</span>
+                      </h1>
+                      <p className="text-white/50 mt-2 text-lg">Your visa application readiness is looking great today!</p>
                     </div>
+                    
+                    {/* Quick Action Button */}
+                    <button 
+                      onClick={() => handleCardClick("Success Probability")}
+                      className="group px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+                    >
+                      <Zap size={18} className="text-purple-600 group-hover:text-purple-700"/> Check My Chances
+                    </button>
                   </div>
-                ))}
-              </div>
 
-              {/* Graphs */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <GraphCard title="Success Probability Trend" data={successGraphData}/>
-                <GraphCard title="Eligibility Predictor Trend" data={eligibilityGraphData}/>
-                <GraphCard title="Chat Activity Trend" data={chatGraphData}/>
-              </div>
+                  {/* BENTO GRID */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    
+                    {/* 1. VISA HEALTH SCORE (Large Square) */}
+                    <div className="md:col-span-1 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl flex flex-col items-center justify-center relative overflow-hidden group hover:border-white/10 transition">
+                      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-500 to-emerald-500"></div>
+                      <h3 className="text-gray-400 font-medium mb-4 flex items-center gap-2"><Activity size={16}/> Profile Readiness</h3>
+                      <div className="w-32 h-32 relative">
+                        <Doughnut data={readinessData} options={{ cutout: '80%', plugins: { tooltip: {enabled: false}, legend: {display: false} }}} />
+                        <div className="absolute inset-0 flex items-center justify-center flex-col">
+                          <span className="text-3xl font-bold text-white">75%</span>
+                          <span className="text-[10px] text-green-400 uppercase font-bold">Good</span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-center text-gray-500 mt-4 px-4">
+                        Add your <strong>Bank Statement</strong> to reach 90%+ readiness.
+                      </p>
+                    </div>
 
-              {/* Diagram / Flow */}
-              <div className="bg-white/5 backdrop-blur-2xl border border-white/20 p-6 rounded-3xl shadow-md mb-8">
-                <h3 className="text-xl font-semibold text-blue-400 mb-4">Student Journey Flow</h3>
-                <ol className="text-gray-300 space-y-2 list-decimal ml-6">
-                  <li>Student submits input data</li>
-                  <li>AI predicts success probability</li>
-                  <li>Documents are checked by AI</li>
-                  <li>Cost & timeline are estimated</li>
-                  <li>Universities compared & recommendation provided</li>
-                </ol>
-              </div>
-            </>
-          )}
+                    {/* 2. SUCCESS TREND (Wide Rectangle) */}
+                    <div className="md:col-span-2 lg:col-span-2 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl relative overflow-hidden group hover:border-white/10 transition">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h3 className="text-lg font-bold text-white">Success Probability</h3>
+                          <p className="text-xs text-gray-400">AI prediction based on your recent data</p>
+                        </div>
+                        <div className="bg-purple-500/10 text-purple-300 px-3 py-1 rounded-lg text-xs font-bold border border-purple-500/20">
+                          +15% Growth
+                        </div>
+                      </div>
+                      <div className="h-48 w-full">
+                        <Line data={successGraphData} options={{ responsive: true, maintainAspectRatio: false, scales: { x: {display: false}, y: {display: false} }, plugins: { legend: {display: false} } }} />
+                      </div>
+                    </div>
 
-          {/* ------------------------- */}
-          {/* Module Forms */}
-          {/* ------------------------- */}
-          {selectedModule !== "Home" && (
-            <div className="bg-white/5 backdrop-blur-2xl border border-white/20 p-6 rounded-3xl shadow-md">
-              <h3 className="text-xl text-blue-400 font-semibold mb-4">{selectedModule}</h3>
+                    {/* 3. QUICK STATS (Stacked) */}
+                    <div className="md:col-span-3 lg:col-span-1 flex flex-col gap-6">
+                      {/* Stat 1 */}
+                      <div onClick={() => handleCardClick("University Compare")} className="flex-1 bg-gradient-to-br from-blue-900/20 to-blue-900/5 border border-blue-500/20 p-5 rounded-3xl flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition">
+                        <div className="p-3 bg-blue-500/20 rounded-2xl text-blue-400"><School size={24}/></div>
+                        <div>
+                          <h4 className="text-2xl font-bold text-white">12</h4>
+                          <p className="text-xs text-blue-200">Universities Shortlisted</p>
+                        </div>
+                      </div>
+                      {/* Stat 2 */}
+                      <div onClick={() => handleCardClick("Document Checker")} className="flex-1 bg-gradient-to-br from-orange-900/20 to-orange-900/5 border border-orange-500/20 p-5 rounded-3xl flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition">
+                        <div className="p-3 bg-orange-500/20 rounded-2xl text-orange-400"><FileText size={24}/></div>
+                        <div>
+                          <h4 className="text-2xl font-bold text-white">4/6</h4>
+                          <p className="text-xs text-orange-200">Documents Verified</p>
+                        </div>
+                      </div>
+                    </div>
 
-              {selectedModule === "Success Probability" && <ModuleForm form={SuccessForm}/>}
-              {selectedModule === "Eligibility Predictor" && <ModuleForm form={EligibilityForm}/>}
-              {selectedModule === "Document Checker" && <ModuleForm form={DocumentCheckerForm}/>}
-              {selectedModule === "Cost Estimator" && <ModuleForm form={CostEstimatorForm}/>}
-              {selectedModule === "University Compare" && <ModuleForm form={UniversityCompareForm}/>}
-              {selectedModule === "Visa Timeline" && <ModuleForm form={VisaTimelineForm}/>}
+                    {/* 4. AI INSIGHT CARD (Wide) */}
+                    <div className="md:col-span-3 bg-gradient-to-r from-[#2e1065] to-[#1e1b4b] border border-white/5 p-6 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                      <div className="absolute top-0 right-0 p-8 opacity-20 pointer-events-none"><Sparkles size={120}/></div>
+                      <div className="flex gap-4 items-start relative z-10">
+                        <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md border border-white/10 text-yellow-300">
+                          <MessageSquare size={28}/>
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-white mb-1">SmartVisa Insight 💡</h3>
+                          <p className="text-indigo-200 text-sm max-w-lg leading-relaxed">
+                            "Based on your profile, applying to <strong>University of Alberta</strong> (Canada) could increase your acceptance chance by <strong>12%</strong> due to your strong IELTS score."
+                          </p>
+                        </div>
+                      </div>
+                      <button onClick={() => setChatOpen(true)} className="px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-sm font-medium transition whitespace-nowrap z-10">
+                        Ask AI More
+                      </button>
+                    </div>
 
-              {prediction && <AIResult result={prediction}/>}
+                    {/* 5. NEXT STEPS (List) */}
+                    <div className="md:col-span-2 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl">
+                      <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <Target size={18} className="text-red-400"/> Priority Actions
+                      </h3>
+                      <div className="space-y-3">
+                        {[
+                          { title: "Review SOP Draft", deadline: "Today", bg: "bg-red-500/10", text: "text-red-400" },
+                          { title: "Pay Application Fee", deadline: "Tomorrow", bg: "bg-orange-500/10", text: "text-orange-400" },
+                          { title: "Book Biometric Slot", deadline: "Dec 20", bg: "bg-green-500/10", text: "text-green-400" }
+                        ].map((task, i) => (
+                          <div key={i} className="flex items-center justify-between p-4 bg-black/20 rounded-2xl hover:bg-white/5 transition cursor-pointer group">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-2 h-2 rounded-full ${task.title.includes("SOP") ? "bg-red-500" : "bg-gray-500"}`}></div>
+                              <span className="text-sm text-gray-200 group-hover:text-white transition">{task.title}</span>
+                            </div>
+                            <span className={`text-xs px-3 py-1 rounded-lg ${task.bg} ${task.text} font-medium`}>
+                              Due: {task.deadline}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
 
-              {/* Module Chart */}
-              <div className="mt-6 bg-white/5 backdrop-blur-2xl border border-white/20 p-4 rounded-2xl shadow-md">
-                <h4 className="text-blue-400 font-semibold mb-2">Module Chart</h4>
-                <Line data={successGraphData}/>
-              </div>
-            </div>
-          )}
+                    {/* 6. SHORTCUTS */}
+                    <div className="md:col-span-1 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl flex flex-col justify-center gap-3">
+                      <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Quick Access</h3>
+                      {[
+                        { name: "Cost Estimator", icon: <Clock size={16}/>, click: "Cost Estimator" },
+                        { name: "Visa Timeline", icon: <Calendar size={16}/>, click: "Visa Timeline" },
+                        { name: "Help & Support", icon: <ShieldCheck size={16}/>, click: "Help & Support" }
+                      ].map((item, i) => (
+                        <button 
+                          key={i} 
+                          onClick={() => handleCardClick(item.click)}
+                          className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/20 transition text-sm text-gray-300 hover:text-white text-left"
+                        >
+                          {item.icon} {item.name}
+                        </button>
+                      ))}
+                    </div>
+
+                  </div>
+                </div>
+              )}
+
+              {/* === MODULE VIEW (Same Layout for Inner Pages) === */}
+              {selectedModule !== "Home" && (
+                <div className="max-w-6xl mx-auto">
+                  <button 
+                    onClick={() => setSelectedModule("Home")}
+                    className="mb-6 flex items-center text-white/50 hover:text-white transition gap-2 text-sm font-medium group"
+                  >
+                     <div className="p-1 rounded-full bg-white/10 group-hover:bg-white/20 transition"><ArrowRight size={14} className="rotate-180"/></div>
+                     Back to Dashboard
+                  </button>
+
+                  <div className="bg-[#18181b]/90 backdrop-blur-2xl border border-white/10 p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+                    <div className="relative z-10 mb-8 border-b border-white/10 pb-6 flex justify-between items-end">
+                      <div>
+                        <h2 className="text-3xl font-bold text-white">{selectedModule}</h2>
+                        <p className="text-gray-400 text-sm mt-1">Advanced AI Analysis & Tools</p>
+                      </div>
+                      <div className="hidden md:block text-5xl opacity-10">
+                        {selectedModule === "Success Probability" ? "📊" : 
+                         selectedModule === "Cost Estimator" ? "💰" : "🚀"}
+                      </div>
+                    </div>
+
+                    {/* Module Routing */}
+                    {selectedModule === "Profile" && <UserProfile user={currentUser}/>}
+                    {selectedModule === "Help & Support" && <HelpSection />}
+                    {selectedModule === "Success Probability" && <ModuleForm form={SuccessForm}/>}
+                    {selectedModule === "Eligibility Predictor" && <ModuleForm form={EligibilityForm}/>}
+                    {selectedModule === "Document Checker" && <ModuleForm form={DocumentCheckerForm}/>}
+                    {selectedModule === "Cost Estimator" && <ModuleForm form={CostEstimatorForm}/>}
+                    {selectedModule === "University Compare" && <ModuleForm form={UniversityCompareForm}/>}
+                    {selectedModule === "Visa Timeline" && <ModuleForm form={VisaTimelineForm}/>}
+
+                    {prediction && <AIResult result={prediction}/>}
+                  </div>
+                </div>
+              )}
+            
+            </motion.div>
+          </AnimatePresence>
+
         </main>
 
-        {/* ------------------------- */}
-        {/* Floating ChatBot Icon */}
-        {/* ------------------------- */}
-        <div
-          className="fixed bottom-6 right-6 z-50 cursor-pointer"
-          onClick={()=>setChatOpen(!chatOpen)}
-        >
-          {!chatOpen ? (
-            <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center text-2xl shadow-lg hover:scale-110 transition-transform">💬</div>
-          ) : (
-            <div className="w-80 h-96 bg-white/10 rounded-2xl backdrop-blur-md shadow-lg overflow-hidden">
-              <ChatBot messages={chatMessages} onSend={handleChatSubmit}/>
-            </div>
-          )}
+        {/* Floating ChatBot */}
+        <div className="fixed bottom-6 right-6 z-50">
+          <AnimatePresence>
+            {chatOpen && (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.8, y: 20 }}
+                className="mb-4 w-80 md:w-96 h-[500px] bg-[#1a1a2e]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+              >
+                <div className="p-4 bg-gradient-to-r from-blue-600 to-purple-600 flex justify-between items-center">
+                  <div className="flex items-center gap-2"><div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div><span className="font-semibold text-white">SmartVisa AI</span></div>
+                  <button onClick={() => setChatOpen(false)} className="text-white/80 hover:text-white">✕</button>
+                </div>
+                <div className="flex-1 p-4 overflow-y-auto bg-black/20">
+                  <ChatBot messages={chatMessages} onSend={handleChatSubmit} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <motion.button 
+            whileHover={{ scale: 1.1 }} 
+            whileTap={{ scale: 0.9 }} 
+            onClick={() => setChatOpen(!chatOpen)} 
+            className="w-14 h-14 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-blue-500/40 border border-white/20"
+          >
+            {chatOpen ? <ArrowRight size={24}/> : <MessageSquare size={24}/>}
+          </motion.button>
         </div>
 
       </div>
@@ -166,18 +340,7 @@ export default function DashboardPage() {
   );
 }
 
-// -----------------------------
-// Helper Components
-// -----------------------------
-function GraphCard({ title, data }) {
-  return (
-    <div className="bg-white/5 backdrop-blur-2xl border border-white/20 p-4 rounded-2xl shadow-md hover:shadow-blue-400/40 transition-shadow duration-300">
-      <h3 className="font-semibold text-blue-400 mb-2">{title}</h3>
-      <Line data={data}/>
-    </div>
-  );
-}
-
+// Helper Component
 function ModuleForm({ form: FormComponent }) {
   return <FormComponent />;
 }
