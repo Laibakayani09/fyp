@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Mail, User, Lock, Phone, CheckCircle } from "lucide-react";
+import { authService } from "../../services/authService";
 
 export default function SignUp() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  
+  const [loading, setLoading] = useState(false);
+
   // Form State
   const [formData, setFormData] = useState({
     fullName: "",
@@ -22,7 +24,7 @@ export default function SignUp() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSignUp = (e) => {
+  const handleSignUp = async (e) => {
     e.preventDefault();
 
     // 1. Basic Validation
@@ -31,16 +33,54 @@ export default function SignUp() {
       return;
     }
 
-    // 2. Success Message
-    alert("Account Created Successfully! ✅ \nPlease Sign In now.");
+    setLoading(true);
 
-    // 3. Redirect to Sign In Page
-    router.push("/auth/signin");
+    try {
+      // Split Name
+      const nameParts = formData.fullName.trim().split(" ");
+      const firstName = nameParts[0];
+      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
+
+      const payload = {
+        first_name: firstName,
+        last_name: lastName || "User", // Fallback if no last name
+        email: formData.email,
+        phone_number: formData.phone,
+        password: formData.password,
+      };
+
+      await authService.register(payload);
+
+      // 2. Success Message
+      alert("Account Created Successfully! ✅ \nPlease check your email for profile verification before logging in.");
+
+      // 3. Redirect to Sign In Page
+      router.push("/auth/signin");
+    } catch (error) {
+      console.error("Registration Error:", error);
+      let errorMessage = "Registration failed. Please try again.";
+      try {
+        const parsedError = JSON.parse(error.message);
+        // Handle Django Rest Framework error format
+        const firstKey = Object.keys(parsedError)[0];
+        const firstError = parsedError[firstKey];
+        if (Array.isArray(firstError)) {
+          errorMessage = `${firstKey}: ${firstError[0]}`;
+        } else {
+          errorMessage = `${firstKey}: ${firstError}`;
+        }
+      } catch (e) {
+        // Fallback
+      }
+      alert(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0c29] via-[#302b63] to-[#24243e] px-4">
-      
+
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
@@ -53,7 +93,7 @@ export default function SignUp() {
         <p className="text-center text-white/70 mb-8">Create your account to start your journey 🚀</p>
 
         <form onSubmit={handleSignUp} className="space-y-5">
-          
+
           {/* Full Name */}
           <div className="relative">
             <User className="absolute left-4 top-3.5 text-white/60" size={20} />
@@ -132,9 +172,10 @@ export default function SignUp() {
 
           <button
             type="submit"
-            className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all transform hover:scale-[1.02]"
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all transform hover:scale-[1.02] disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            Create Account
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 
