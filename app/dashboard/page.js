@@ -2,14 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { 
-  TrendingUp, 
-  School, 
-  Clock, 
-  FileText, 
-  Activity, 
-  Bell, 
-  CheckCircle, 
+import {
+  TrendingUp,
+  School,
+  Clock,
+  FileText,
+  Activity,
+  Bell,
+  CheckCircle,
   ArrowRight,
   MessageSquare,
   Calendar,
@@ -18,12 +18,12 @@ import {
   Target,
   ShieldCheck,
   Plus
-} from "lucide-react"; 
+} from "lucide-react";
 
 // --- IMPORTS ---
 import Sidebar from "../../components/sidebar";
 import Navbar from "../../components/navbar";
-import UserProfile from "../../components/userprofile"; 
+import UserProfile from "../../components/userprofile";
 import SuccessForm from "../../components/successform";
 import EligibilityForm from "../../components/eligibilityform";
 import DocumentCheckerForm from "../../components/documentchecker";
@@ -90,7 +90,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex min-h-screen bg-[#09090b] text-white relative overflow-hidden font-sans selection:bg-purple-500/30">
-      
+
       {/* Background Glows */}
       <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-purple-900/20 rounded-full blur-[150px] pointer-events-none" />
       <div className="absolute bottom-[-20%] left-[-10%] w-[600px] h-[600px] bg-blue-900/20 rounded-full blur-[150px] pointer-events-none" />
@@ -99,12 +99,12 @@ export default function DashboardPage() {
       <Sidebar selected={selectedModule} onSelect={setSelectedModule} />
 
       <div className="flex-1 flex flex-col relative z-10 h-screen">
-        
+
         {/* 2. NAVBAR */}
         <Navbar onModuleSelect={setSelectedModule} />
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-          
+
           <AnimatePresence mode="wait">
             <motion.div
               key={selectedModule}
@@ -114,17 +114,17 @@ export default function DashboardPage() {
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="max-w-7xl mx-auto"
             >
-              
+
               {/* === HOME DASHBOARD VIEW (BENTO GRID STYLE) === */}
               {selectedModule === "Home" && (
                 <div className="space-y-8">
-                  
+
                   {/* HERO SECTION */}
                   <div className="flex flex-col md:flex-row justify-between items-end gap-6">
                     <div>
                       <div className="flex items-center gap-2 mb-2">
                         <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-gray-300 flex items-center gap-1">
-                          <Sparkles size={12} className="text-yellow-400"/> AI Powered Dashboard
+                          <Sparkles size={12} className="text-yellow-400" /> AI Powered Dashboard
                         </span>
                       </div>
                       <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
@@ -132,25 +132,25 @@ export default function DashboardPage() {
                       </h1>
                       <p className="text-white/50 mt-2 text-lg">Your visa application readiness is looking great today!</p>
                     </div>
-                    
+
                     {/* Quick Action Button */}
-                    <button 
+                    <button
                       onClick={() => handleCardClick("Success Probability")}
                       className="group px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.3)]"
                     >
-                      <Zap size={18} className="text-purple-600 group-hover:text-purple-700"/> Check My Chances
+                      <Zap size={18} className="text-purple-600 group-hover:text-purple-700" /> Check My Chances
                     </button>
                   </div>
 
                   {/* BENTO GRID */}
                   <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    
+
                     {/* 1. VISA HEALTH SCORE (Large Square) */}
                     <div className="md:col-span-1 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl flex flex-col items-center justify-center relative overflow-hidden group hover:border-white/10 transition">
                       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-500 to-emerald-500"></div>
-                      <h3 className="text-gray-400 font-medium mb-4 flex items-center gap-2"><Activity size={16}/> Profile Readiness</h3>
+                      <h3 className="text-gray-400 font-medium mb-4 flex items-center gap-2"><Activity size={16} /> Profile Readiness</h3>
                       <div className="w-32 h-32 relative">
-                        <Doughnut data={readinessData} options={{ cutout: '80%', plugins: { tooltip: {enabled: false}, legend: {display: false} }}} />
+                        <Doughnut data={readinessData} options={{ cutout: '80%', plugins: { tooltip: { enabled: false }, legend: { display: false } } }} />
                         <div className="absolute inset-0 flex items-center justify-center flex-col">
                           <span className="text-3xl font-bold text-white">75%</span>
                           <span className="text-[10px] text-green-400 uppercase font-bold">Good</span>
@@ -173,7 +173,7 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <div className="h-48 w-full">
-                        <Line data={successGraphData} options={{ responsive: true, maintainAspectRatio: false, scales: { x: {display: false}, y: {display: false} }, plugins: { legend: {display: false} } }} />
+                        <Line data={successGraphData} options={{ responsive: true, maintainAspectRatio: false, scales: { x: { display: false }, y: { display: false } }, plugins: { legend: { display: false } } }} />
                       </div>
                     </div>
 
@@ -181,7 +181,7 @@ export default function DashboardPage() {
                     <div className="md:col-span-3 lg:col-span-1 flex flex-col gap-6">
                       {/* Stat 1 */}
                       <div onClick={() => handleCardClick("University Compare")} className="flex-1 bg-gradient-to-br from-blue-900/20 to-blue-900/5 border border-blue-500/20 p-5 rounded-3xl flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition">
-                        <div className="p-3 bg-blue-500/20 rounded-2xl text-blue-400"><School size={24}/></div>
+                        <div className="p-3 bg-blue-500/20 rounded-2xl text-blue-400"><School size={24} /></div>
                         <div>
                           <h4 className="text-2xl font-bold text-white">12</h4>
                           <p className="text-xs text-blue-200">Universities Shortlisted</p>
@@ -189,7 +189,7 @@ export default function DashboardPage() {
                       </div>
                       {/* Stat 2 */}
                       <div onClick={() => handleCardClick("Document Checker")} className="flex-1 bg-gradient-to-br from-orange-900/20 to-orange-900/5 border border-orange-500/20 p-5 rounded-3xl flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition">
-                        <div className="p-3 bg-orange-500/20 rounded-2xl text-orange-400"><FileText size={24}/></div>
+                        <div className="p-3 bg-orange-500/20 rounded-2xl text-orange-400"><FileText size={24} /></div>
                         <div>
                           <h4 className="text-2xl font-bold text-white">4/6</h4>
                           <p className="text-xs text-orange-200">Documents Verified</p>
@@ -199,10 +199,10 @@ export default function DashboardPage() {
 
                     {/* 4. AI INSIGHT CARD (Wide) */}
                     <div className="md:col-span-3 bg-gradient-to-r from-[#2e1065] to-[#1e1b4b] border border-white/5 p-6 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
-                      <div className="absolute top-0 right-0 p-8 opacity-20 pointer-events-none"><Sparkles size={120}/></div>
+                      <div className="absolute top-0 right-0 p-8 opacity-20 pointer-events-none"><Sparkles size={120} /></div>
                       <div className="flex gap-4 items-start relative z-10">
                         <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md border border-white/10 text-yellow-300">
-                          <MessageSquare size={28}/>
+                          <MessageSquare size={28} />
                         </div>
                         <div>
                           <h3 className="text-lg font-bold text-white mb-1">SmartVisa Insight 💡</h3>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
                     {/* 5. NEXT STEPS (List) */}
                     <div className="md:col-span-2 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl">
                       <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                        <Target size={18} className="text-red-400"/> Priority Actions
+                        <Target size={18} className="text-red-400" /> Priority Actions
                       </h3>
                       <div className="space-y-3">
                         {[
@@ -244,12 +244,12 @@ export default function DashboardPage() {
                     <div className="md:col-span-1 bg-[#18181b]/80 border border-white/5 p-6 rounded-3xl flex flex-col justify-center gap-3">
                       <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Quick Access</h3>
                       {[
-                        { name: "Cost Estimator", icon: <Clock size={16}/>, click: "Cost Estimator" },
-                        { name: "Visa Timeline", icon: <Calendar size={16}/>, click: "Visa Timeline" },
-                        { name: "Help & Support", icon: <ShieldCheck size={16}/>, click: "Help & Support" }
+                        { name: "Cost Estimator", icon: <Clock size={16} />, click: "Cost Estimator" },
+                        { name: "Visa Timeline", icon: <Calendar size={16} />, click: "Visa Timeline" },
+                        { name: "Help & Support", icon: <ShieldCheck size={16} />, click: "Help & Support" }
                       ].map((item, i) => (
-                        <button 
-                          key={i} 
+                        <button
+                          key={i}
                           onClick={() => handleCardClick(item.click)}
                           className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/20 transition text-sm text-gray-300 hover:text-white text-left"
                         >
@@ -265,12 +265,12 @@ export default function DashboardPage() {
               {/* === MODULE VIEW (Same Layout for Inner Pages) === */}
               {selectedModule !== "Home" && (
                 <div className="max-w-6xl mx-auto">
-                  <button 
+                  <button
                     onClick={() => setSelectedModule("Home")}
                     className="mb-6 flex items-center text-white/50 hover:text-white transition gap-2 text-sm font-medium group"
                   >
-                     <div className="p-1 rounded-full bg-white/10 group-hover:bg-white/20 transition"><ArrowRight size={14} className="rotate-180"/></div>
-                     Back to Dashboard
+                    <div className="p-1 rounded-full bg-white/10 group-hover:bg-white/20 transition"><ArrowRight size={14} className="rotate-180" /></div>
+                    Back to Dashboard
                   </button>
 
                   <div className="bg-[#18181b]/90 backdrop-blur-2xl border border-white/10 p-8 rounded-3xl shadow-2xl relative overflow-hidden">
@@ -280,26 +280,26 @@ export default function DashboardPage() {
                         <p className="text-gray-400 text-sm mt-1">Advanced AI Analysis & Tools</p>
                       </div>
                       <div className="hidden md:block text-5xl opacity-10">
-                        {selectedModule === "Success Probability" ? "📊" : 
-                         selectedModule === "Cost Estimator" ? "💰" : "🚀"}
+                        {selectedModule === "Success Probability" ? "📊" :
+                          selectedModule === "Cost Estimator" ? "💰" : "🚀"}
                       </div>
                     </div>
 
                     {/* Module Routing */}
-                    {selectedModule === "Profile" && <UserProfile user={currentUser}/>}
+                    {selectedModule === "Profile" && <UserProfile user={currentUser} />}
                     {selectedModule === "Help & Support" && <HelpSection />}
-                    {selectedModule === "Success Probability" && <ModuleForm form={SuccessForm}/>}
-                    {selectedModule === "Eligibility Predictor" && <ModuleForm form={EligibilityForm}/>}
-                    {selectedModule === "Document Checker" && <ModuleForm form={DocumentCheckerForm}/>}
-                    {selectedModule === "Cost Estimator" && <ModuleForm form={CostEstimatorForm}/>}
-                    {selectedModule === "University Compare" && <ModuleForm form={UniversityCompareForm}/>}
-                    {selectedModule === "Visa Timeline" && <ModuleForm form={VisaTimelineForm}/>}
+                    {selectedModule === "Success Probability" && <ModuleForm form={SuccessForm} />}
+                    {selectedModule === "Eligibility Predictor" && <ModuleForm form={EligibilityForm} />}
+                    {selectedModule === "Document Checker" && <ModuleForm form={DocumentCheckerForm} />}
+                    {selectedModule === "Cost Estimator" && <ModuleForm form={CostEstimatorForm} />}
+                    {selectedModule === "University Compare" && <ModuleForm form={UniversityCompareForm} />}
+                    {selectedModule === "Visa Timeline" && <ModuleForm form={VisaTimelineForm} />}
 
-                    {prediction && <AIResult result={prediction}/>}
+                    {prediction && <AIResult result={prediction} />}
                   </div>
                 </div>
               )}
-            
+
             </motion.div>
           </AnimatePresence>
 
@@ -309,7 +309,7 @@ export default function DashboardPage() {
         <div className="fixed bottom-6 right-6 z-50">
           <AnimatePresence>
             {chatOpen && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, scale: 0.8, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.8, y: 20 }}
@@ -325,13 +325,13 @@ export default function DashboardPage() {
               </motion.div>
             )}
           </AnimatePresence>
-          <motion.button 
-            whileHover={{ scale: 1.1 }} 
-            whileTap={{ scale: 0.9 }} 
-            onClick={() => setChatOpen(!chatOpen)} 
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={() => setChatOpen(!chatOpen)}
             className="w-14 h-14 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-blue-500/40 border border-white/20"
           >
-            {chatOpen ? <ArrowRight size={24}/> : <MessageSquare size={24}/>}
+            {chatOpen ? <ArrowRight size={24} /> : <MessageSquare size={24} />}
           </motion.button>
         </div>
 

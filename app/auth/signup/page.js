@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Eye, EyeOff, Mail, User, Lock, Phone, CheckCircle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Eye, EyeOff, Mail, User, Lock, Phone, CheckCircle, AlertCircle, Check, X } from "lucide-react";
 import { authService } from "../../services/authService";
+import StatusModal from "@/components/StatusModal";
 
 export default function SignUp() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+
 
   // Form State
   const [formData, setFormData] = useState({
@@ -20,16 +26,46 @@ export default function SignUp() {
     confirmPassword: ""
   });
 
+  // Password Strength State
+  const [passwordCriteria, setPasswordCriteria] = useState({
+    length: false,
+    upper: false,
+    lower: false,
+    number: false,
+    special: false
+  });
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
+
+  useEffect(() => {
+    const pwd = formData.password;
+    setPasswordCriteria({
+      length: pwd.length >= 8,
+      upper: /[A-Z]/.test(pwd),
+      lower: /[a-z]/.test(pwd),
+      number: /[0-9]/.test(pwd),
+      special: /[^A-Za-z0-9]/.test(pwd)
+    });
+  }, [formData.password]);
+
+  const isPasswordStrong = Object.values(passwordCriteria).every(Boolean);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError(null);
   };
 
   const handleSignUp = async (e) => {
     e.preventDefault();
+    setError(null);
 
     // 1. Basic Validation
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords do not match! ❌");
+      setError("Passwords do not match!");
+      return;
+    }
+
+    if (!isPasswordStrong) {
+      setError("Please ensure your password meets all strength requirements.");
       return;
     }
 
@@ -51,17 +87,14 @@ export default function SignUp() {
 
       await authService.register(payload);
 
-      // 2. Success Message
-      alert("Account Created Successfully! ✅ \nPlease check your email for profile verification before logging in.");
+      // 2. Success Interaction
+      setShowSuccessModal(true);
 
-      // 3. Redirect to Sign In Page
-      router.push("/auth/signin");
     } catch (error) {
       console.error("Registration Error:", error);
       let errorMessage = "Registration failed. Please try again.";
       try {
         const parsedError = JSON.parse(error.message);
-        // Handle Django Rest Framework error format
         const firstKey = Object.keys(parsedError)[0];
         const firstError = parsedError[firstKey];
         if (Array.isArray(firstError)) {
@@ -72,14 +105,32 @@ export default function SignUp() {
       } catch (e) {
         // Fallback
       }
-      alert(errorMessage);
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSuccessClose = () => {
+    setShowSuccessModal(false);
+    router.push("/auth/signin");
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0c29] via-[#302b63] to-[#24243e] px-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0c29] via-[#302b63] to-[#24243e] px-4 py-8">
+
+      {/* Success Modal */}
+      <StatusModal
+        isOpen={showSuccessModal}
+        onClose={() => {
+          setShowSuccessModal(false);
+          router.push("/auth/signin");
+        }}
+        title="Account Created! 🎉"
+        message="Your account has been successfully created. You can now sign in to access your dashboard."
+        type="success"
+        buttonText="Sign In Now"
+      />
 
       <motion.div
         initial={{ opacity: 0, y: 40 }}
@@ -93,6 +144,20 @@ export default function SignUp() {
         <p className="text-center text-white/70 mb-8">Create your account to start your journey 🚀</p>
 
         <form onSubmit={handleSignUp} className="space-y-5">
+
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -20, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, y: -20, height: 0 }}
+                className="w-full bg-red-500/10 border border-red-500/50 rounded-xl p-3 flex items-start gap-3"
+              >
+                <AlertCircle className="text-red-400 shrink-0 mt-0.5" size={20} />
+                <p className="text-red-200 text-sm font-medium">{error}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Full Name */}
           <div className="relative">
@@ -144,6 +209,8 @@ export default function SignUp() {
               placeholder="Create Password (min 8 chars)"
               value={formData.password}
               onChange={handleChange}
+              onFocus={() => setIsPasswordFocused(true)}
+              onBlur={() => setIsPasswordFocused(false)}
               required
               className="w-full bg-white/10 border border-white/20 text-white placeholder-white/40 rounded-xl pl-12 pr-12 py-3 focus:ring-2 focus:ring-blue-400 focus:outline-none"
             />
@@ -156,18 +223,43 @@ export default function SignUp() {
             </button>
           </div>
 
+          {/* Password Strength Indicator */}
+          <AnimatePresence>
+            {(isPasswordFocused || formData.password.length > 0) && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="bg-white/5 rounded-xl p-3 grid grid-cols-2 gap-2"
+              >
+                <PasswordRequirement met={passwordCriteria.length} text="At least 8 chars" />
+                <PasswordRequirement met={passwordCriteria.upper} text="Uppercase letter" />
+                <PasswordRequirement met={passwordCriteria.lower} text="Lowercase letter" />
+                <PasswordRequirement met={passwordCriteria.number} text="Number" />
+                <PasswordRequirement met={passwordCriteria.special} text="Special char" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Confirm Password */}
           <div className="relative">
             <CheckCircle className="absolute left-4 top-3.5 text-white/60" size={20} />
             <input
-              type={showPassword ? "text" : "password"}
+              type={showConfirmPassword ? "text" : "password"}
               name="confirmPassword"
               placeholder="Confirm Password"
               value={formData.confirmPassword}
               onChange={handleChange}
               required
-              className="w-full bg-white/10 border border-white/20 text-white placeholder-white/40 rounded-xl pl-12 py-3 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+              className={`w-full bg-white/10 border ${formData.confirmPassword && formData.password !== formData.confirmPassword ? "border-red-500" : "border-white/20"} text-white placeholder-white/40 rounded-xl pl-12 pr-12 py-3 focus:ring-2 focus:ring-blue-400 focus:outline-none`}
             />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              className="absolute right-4 top-3 text-white/70 hover:text-white"
+            >
+              {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
           </div>
 
           <button
@@ -186,6 +278,15 @@ export default function SignUp() {
           </button>
         </p>
       </motion.div>
+    </div>
+  );
+}
+
+function PasswordRequirement({ met, text }) {
+  return (
+    <div className={`flex items-center gap-2 text-xs ${met ? "text-green-400" : "text-white/50"}`}>
+      {met ? <Check size={14} /> : <div className="w-3.5 h-3.5 rounded-full border border-white/30" />}
+      <span>{text}</span>
     </div>
   );
 }

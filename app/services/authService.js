@@ -2,7 +2,7 @@ export const API_URL = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3
 
 export const authService = {
     async register(userData) {
-        const response = await fetch(`${API_URL}/register/`, {
+        const response = await fetch(`${API_URL}/api/users/register/`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -19,7 +19,7 @@ export const authService = {
     },
 
     async login(credentials) {
-        const response = await fetch(`${API_URL}/login/`, {
+        const response = await fetch(`${API_URL}/api/users/login/`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -36,7 +36,7 @@ export const authService = {
     },
 
     async verifyEmail(uid, token) {
-        const response = await fetch(`${API_URL}/verify-email/`, {
+        const response = await fetch(`${API_URL}/api/users/verify-email/`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
