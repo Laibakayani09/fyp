@@ -1,54 +1,111 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { UploadCloud, FileText, CheckCircle, XCircle, AlertTriangle, ScanLine, Loader2 } from "lucide-react";
+import { documentService } from "@/app/services/documentService";
 
 export default function DocumentCheckerForm() {
-  // Documents List with State
-  const [documents, setDocuments] = useState([
-    { id: 1, name: "Passport (Front Page)", status: "pending", feedback: "Required for identity verification." },
-    { id: 2, name: "Academic Transcripts", status: "pending", feedback: "Latest degree or marksheets." },
-    { id: 3, name: "IELTS / TOEFL Score", status: "pending", feedback: "Proof of English proficiency." },
-    { id: 4, name: "Bank Statement", status: "pending", feedback: "Proof of financial funds (last 6 months)." },
-  ]);
-
+  const [documents, setDocuments] = useState([]);
   const [scanningId, setScanningId] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Fake Upload & Scan Handler
-  const handleUpload = (id) => {
-    // 1. Start Scanning
-    setScanningId(id);
-    
-    setTimeout(() => {
-      setDocuments((prevDocs) => 
-        prevDocs.map((doc) => {
-          if (doc.id === id) {
-            // Mock Logic: Verify mostly, but show warning for Bank Statement for demo fun
-            const isSuccess = doc.id !== 4; 
-            
-            return {
-              ...doc,
-              status: isSuccess ? "verified" : "warning",
-              feedback: isSuccess 
-                ? "Scan Successful! Data extracted clearly." 
-                : "Warning: Image slightly blurry. Please ensure numbers are visible.",
-              extractedData: isSuccess ? (doc.id === 1 ? "Valid till: 2029" : "Score: 7.5") : null
-            };
+  // Fetch Definitions & User Documents
+  const fetchData = async () => {
+    try {
+      const [defs, userDocs] = await Promise.all([
+        documentService.getDefinitions(),
+        documentService.getUserDocuments()
+      ]);
+
+      // Merge backend data into UI state
+      const mergedDocs = (defs || []).map(def => {
+        const userDoc = (userDocs || []).find(d => d.document_name === def.name);
+
+        // Determine status and feedback based on backend data
+        let status = 'pending'; // Default UI state (gray/waiting)
+        let feedback = def.description || "Required for verification.";
+        let extractedData = null;
+
+        if (userDoc) {
+          if (userDoc.status === 'VERIFIED') {
+            status = 'verified';
+            feedback = "Verification Successful.";
+            if (userDoc.issue_date) extractedData = `Issued: ${userDoc.issue_date}`;
+          } else if (userDoc.status === 'REJECTED') {
+            status = 'warning'; // UI uses 'warning' (red) for issues
+            feedback = userDoc.rejection_reason || "Document rejected. Please re-upload.";
+          } else if (userDoc.status === 'PENDING') {
+            status = 'pending'; // Or a specific 'in-review' state if UI supported it
+            feedback = "Under review.";
+          } else {
+            status = 'pending';
           }
-          return doc;
-        })
-      );
-      // 2. Stop Scanning
-      setScanningId(null);
-    }, 2500); // 2.5 seconds scanning delay
+        } else {
+          // Missing
+          status = 'pending'; // Using pending style for missing
+        }
+
+        return {
+          id: def.slug, // Use slug as ID
+          name: def.name,
+          status: status,
+          feedback: feedback,
+          extractedData: extractedData,
+          isMissing: !userDoc,
+          backendStatus: userDoc?.status || 'MISSING', // Keep raw status
+          docUrl: userDoc?.file
+        };
+      });
+
+      setDocuments(mergedDocs);
+    } catch (error) {
+      console.error("Failed to load documents", error);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Handle File Upload
+  const handleUpload = async (slug, e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // 1. Start Scanning Animation
+    setScanningId(slug);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('definition_slug', slug);
+
+    try {
+      // 2. Perform Upload
+      await documentService.uploadDocument(formData);
+
+      // 3. Refresh Data (Simulate scanning delay for effect)
+      setTimeout(async () => {
+        await fetchData();
+        setScanningId(null);
+      }, 1500); // 1.5s delay to show off animation
+
+    } catch (error) {
+      console.error("Upload failed", error);
+      setScanningId(null);
+      alert("Upload failed. Please try again.");
+    }
+  };
+
+  if (loading) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
 
   return (
     <div className="w-full max-w-5xl mx-auto">
-      
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         {/* LEFT: Instructions & Summary */}
         <div className="lg:col-span-1 space-y-6">
           <div className="bg-gradient-to-br from-purple-600 to-blue-600 p-6 rounded-3xl shadow-lg text-white">
@@ -68,43 +125,47 @@ export default function DocumentCheckerForm() {
                 <span className="text-green-400 font-bold">{documents.filter(d => d.status === "verified").length}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-400">
-                <span>Pending</span>
-                <span className="text-yellow-400 font-bold">{documents.filter(d => d.status === "pending").length}</span>
+                <span>In Review</span>
+                <span className="text-yellow-400 font-bold">{documents.filter(d => d.backendStatus === "PENDING").length}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-400">
-                <span>Issues</span>
+                <span>Action Needed</span>
                 <span className="text-red-400 font-bold">{documents.filter(d => d.status === "warning").length}</span>
               </div>
+              <div className="flex justify-between text-sm text-gray-400">
+                <span>Missing</span>
+                <span className="text-gray-200 font-bold">{documents.filter(d => d.backendStatus === "MISSING").length}</span>
+              </div>
             </div>
-            
+
             {/* Progress Bar */}
             <div className="mt-6 w-full bg-black/30 h-2 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="bg-green-500 h-full transition-all duration-500"
-                style={{ width: `${(documents.filter(d => d.status === "verified").length / documents.length) * 100}%` }}
+                style={{ width: `${(documents.length > 0 ? documents.filter(d => d.status === "verified").length / documents.length * 100 : 0)}%` }}
               ></div>
             </div>
           </div>
         </div>
 
         {/* RIGHT: Upload List */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           className="lg:col-span-2 space-y-4"
         >
           {documents.map((doc) => (
-            <div 
-              key={doc.id} 
+            <div
+              key={doc.id}
               className={`p-5 rounded-2xl border transition-all duration-300 relative overflow-hidden group
-                ${doc.status === "verified" ? "bg-green-500/10 border-green-500/30" : 
-                  doc.status === "warning" ? "bg-red-500/10 border-red-500/30" : 
-                  "bg-white/5 border-white/10 hover:border-white/20"}
+                ${doc.status === "verified" ? "bg-green-500/10 border-green-500/30" :
+                  doc.status === "warning" ? "bg-red-500/10 border-red-500/30" :
+                    "bg-white/5 border-white/10 hover:border-white/20"}
               `}
             >
               {/* Scan Animation Line */}
               {scanningId === doc.id && (
-                <motion.div 
+                <motion.div
                   initial={{ top: 0 }}
                   animate={{ top: "100%" }}
                   transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
@@ -113,27 +174,33 @@ export default function DocumentCheckerForm() {
               )}
 
               <div className="flex items-start justify-between relative z-0">
-                
+
                 {/* Icon & Details */}
                 <div className="flex gap-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0
                     ${doc.status === "verified" ? "bg-green-500 text-white" : "bg-black/30 text-gray-400"}
                   `}>
-                    {doc.status === "verified" ? <CheckCircle size={24}/> : <FileText size={24}/>}
+                    {doc.status === "verified" ? <CheckCircle size={24} /> : <FileText size={24} />}
                   </div>
                   <div>
                     <h4 className="text-white font-semibold text-lg">{doc.name}</h4>
-                    <p className={`text-sm mt-1 ${
-                      doc.status === "verified" ? "text-green-400" : 
+                    <p className={`text-sm mt-1 ${doc.status === "verified" ? "text-green-400" :
                       doc.status === "warning" ? "text-red-400" : "text-gray-400"
-                    }`}>
-                      {scanningId === doc.id ? "Analyzing with OCR..." : doc.feedback}
+                      }`}>
+                      {scanningId === doc.id ? "Uploading & Analyzing..." : doc.feedback}
                     </p>
-                    
+
+                    {/* Link to view if uploaded */}
+                    {doc.docUrl && (
+                      <a href={doc.docUrl} target="_blank" rel="noreferrer" className="text-xs text-blue-400 hover:underline mt-1 block">
+                        View Uploaded File
+                      </a>
+                    )}
+
                     {/* Extracted Data Badge */}
                     {doc.extractedData && (
                       <div className="mt-2 inline-flex items-center gap-1 bg-black/20 px-2 py-1 rounded text-xs text-blue-300 border border-blue-500/20">
-                        <ScanLine size={10}/> Data: {doc.extractedData}
+                        <ScanLine size={10} /> Data: {doc.extractedData}
                       </div>
                     )}
                   </div>
@@ -141,22 +208,22 @@ export default function DocumentCheckerForm() {
 
                 {/* Action Button */}
                 <div>
-                  {doc.status === "pending" || doc.status === "warning" ? (
+                  {doc.status !== "verified" && doc.status !== "pending_review" ? (
                     <label className={`cursor-pointer px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium transition shadow-lg
                       ${scanningId === doc.id ? "bg-gray-600 text-gray-300 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 text-white"}
                     `}>
-                      {scanningId === doc.id ? <Loader2 className="animate-spin" size={16}/> : <UploadCloud size={16}/>}
-                      {scanningId === doc.id ? "Scanning" : "Upload"}
-                      <input 
-                        type="file" 
-                        className="hidden" 
+                      {scanningId === doc.id ? <Loader2 className="animate-spin" size={16} /> : <UploadCloud size={16} />}
+                      {scanningId === doc.id ? "Processing" : (doc.backendStatus === 'MISSING' || doc.backendStatus === 'REJECTED' ? "Upload" : "Update")}
+                      <input
+                        type="file"
+                        className="hidden"
                         disabled={scanningId === doc.id}
-                        onChange={() => handleUpload(doc.id)}
+                        onChange={(e) => handleUpload(doc.id, e)}
                       />
                     </label>
                   ) : (
                     <button className="text-gray-400 hover:text-white p-2" title="Re-upload">
-                      <ScanLine size={20}/>
+                      {/* Optional: Allow re-upload even if verified */}
                     </button>
                   )}
                 </div>
