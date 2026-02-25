@@ -28,22 +28,32 @@ export default function DocumentCheckerForm() {
         let extractedData = null;
 
         if (userDoc) {
-          if (userDoc.status === 'VERIFIED') {
+          if (userDoc.ai_status === 'PROCESSING') {
+            status = 'processing';
+            feedback = "AI Authenticity Check in Progress...";
+          } else if (userDoc.ai_status === 'FAILED') {
+            status = 'warning';
+            feedback = userDoc.ai_rejection_reason || "AI Verification failed. Please ensure the document is clear and matches requirements.";
+          } else if (userDoc.ai_status === 'PASSED' || userDoc.status === 'VERIFIED') {
             status = 'verified';
-            feedback = "Verification Successful.";
-            if (userDoc.issue_date) extractedData = `Issued: ${userDoc.issue_date}`;
+            feedback = "AI Verified Successfully.";
+
+            // Format Extracted Data nicely
+            if (userDoc.ai_extracted_data) {
+              const keys = Object.keys(userDoc.ai_extracted_data);
+              if (keys.length > 0) {
+                extractedData = keys.map(k => `${k}: ${userDoc.ai_extracted_data[k]}`).join(" | ");
+              }
+            } else if (userDoc.issue_date) {
+              extractedData = `Issued: ${userDoc.issue_date}`;
+            }
           } else if (userDoc.status === 'REJECTED') {
             status = 'warning'; // UI uses 'warning' (red) for issues
             feedback = userDoc.rejection_reason || "Document rejected. Please re-upload.";
           } else if (userDoc.status === 'PENDING') {
-            status = 'pending'; // Or a specific 'in-review' state if UI supported it
-            feedback = "Under review.";
-          } else {
             status = 'pending';
+            feedback = "Awaiting manual review.";
           }
-        } else {
-          // Missing
-          status = 'pending'; // Using pending style for missing
         }
 
         return {
@@ -53,7 +63,7 @@ export default function DocumentCheckerForm() {
           feedback: feedback,
           extractedData: extractedData,
           isMissing: !userDoc,
-          backendStatus: userDoc?.status || 'MISSING', // Keep raw status
+          backendStatus: userDoc?.ai_status || userDoc?.status || 'MISSING', // Keep raw status
           docUrl: userDoc?.file
         };
       });
@@ -69,6 +79,24 @@ export default function DocumentCheckerForm() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Poll for AI Processing Updates
+  useEffect(() => {
+    // Check if any document is currently in PROCESSING state
+    const hasProcessingDocs = documents.some(doc => doc.backendStatus === 'PROCESSING');
+
+    let intervalId;
+    if (hasProcessingDocs) {
+      // Poll every 3 seconds to get the latest AI verification status
+      intervalId = setInterval(() => {
+        fetchData();
+      }, 3000);
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [documents]);
 
   // Handle File Upload
   const handleUpload = async (slug, e) => {
@@ -160,11 +188,12 @@ export default function DocumentCheckerForm() {
               className={`p-5 rounded-2xl border transition-all duration-300 relative overflow-hidden group
                 ${doc.status === "verified" ? "bg-green-500/10 border-green-500/30" :
                   doc.status === "warning" ? "bg-red-500/10 border-red-500/30" :
-                    "bg-white/5 border-white/10 hover:border-white/20"}
+                    doc.status === "processing" ? "bg-blue-500/10 border-blue-500/50" :
+                      "bg-white/5 border-white/10 hover:border-white/20"}
               `}
             >
               {/* Scan Animation Line */}
-              {scanningId === doc.id && (
+              {(scanningId === doc.id || doc.status === "processing") && (
                 <motion.div
                   initial={{ top: 0 }}
                   animate={{ top: "100%" }}
@@ -178,16 +207,22 @@ export default function DocumentCheckerForm() {
                 {/* Icon & Details */}
                 <div className="flex gap-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0
-                    ${doc.status === "verified" ? "bg-green-500 text-white" : "bg-black/30 text-gray-400"}
+                    ${doc.status === "verified" ? "bg-green-500 text-white" :
+                      doc.status === "processing" ? "bg-blue-500 text-white animate-pulse" :
+                        "bg-black/30 text-gray-400"}
                   `}>
-                    {doc.status === "verified" ? <CheckCircle size={24} /> : <FileText size={24} />}
+                    {doc.status === "verified" ? <CheckCircle size={24} /> :
+                      doc.status === "processing" ? <ScanLine size={24} /> :
+                        <FileText size={24} />}
                   </div>
                   <div>
                     <h4 className="text-white font-semibold text-lg">{doc.name}</h4>
                     <p className={`text-sm mt-1 ${doc.status === "verified" ? "text-green-400" :
-                      doc.status === "warning" ? "text-red-400" : "text-gray-400"
+                      doc.status === "warning" ? "text-red-400" :
+                        doc.status === "processing" ? "text-blue-400 font-medium" :
+                          "text-gray-400"
                       }`}>
-                      {scanningId === doc.id ? "Uploading & Analyzing..." : doc.feedback}
+                      {scanningId === doc.id || doc.status === "processing" ? "AI Analyzing Authenticity..." : doc.feedback}
                     </p>
 
                     {/* Link to view if uploaded */}

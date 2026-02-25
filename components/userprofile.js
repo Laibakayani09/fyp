@@ -77,6 +77,12 @@ export default function UserProfile() {
     ? `${profile.first_name} ${profile.last_name || ""}`
     : (user.first_name ? `${user.first_name} ${user.last_name || ""}` : "Student");
 
+  // Calculate dynamic readiness from backend or fallback
+  const readiness = {
+    score: profile?.readiness_score ?? 75,
+    nextStep: profile?.readiness_next_step ?? "Update your profile to boost your score."
+  };
+
   const userData = {
     // 1. Personal Info
     name: fullName,
@@ -143,14 +149,17 @@ export default function UserProfile() {
           <div className="w-full bg-black/20 rounded-2xl p-5 border border-white/5 shadow-inner">
             <div className="flex justify-between text-sm mb-2 font-medium">
               <span className="text-gray-400">Profile Completion</span>
-              <span className="text-green-400">85%</span>
+              <span className="text-green-400">{readiness.score}%</span>
             </div>
             <div className="w-full bg-gray-700 h-2.5 rounded-full overflow-hidden mb-3">
-              <div className="bg-gradient-to-r from-green-400 to-emerald-500 w-[85%] h-full rounded-full shadow-[0_0_10px_#34d399]"></div>
+              <div
+                className="bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full shadow-[0_0_10px_#34d399] transition-all duration-1000"
+                style={{ width: `${readiness.score}%` }}
+              ></div>
             </div>
-            <p className="text-[11px] text-gray-500 flex items-center gap-1.5">
-              <AlertCircle size={12} className="text-yellow-500" />
-              Add Bank Statement to reach 100%
+            <p className="text-[11px] text-gray-500 flex items-start gap-1.5 mt-2">
+              <AlertCircle size={14} className="text-yellow-500 flex-shrink-0 mt-0.5" />
+              <span className="leading-tight">{readiness.nextStep}</span>
             </p>
           </div>
 

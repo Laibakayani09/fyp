@@ -42,17 +42,87 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, T
 // --- MAIN DASHBOARD COMPONENT ---
 export default function DashboardPage() {
   const [selectedModule, setSelectedModule] = useState("Home");
+  const [isLoaded, setIsLoaded] = useState(false);
   const [prediction, setPrediction] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
   const [currentDate, setCurrentDate] = useState("");
+
+  // Sync state with URL hash on mount and when hash changes
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash) {
+        setSelectedModule(decodeURIComponent(hash));
+      } else {
+        setSelectedModule("Home");
+      }
+    };
+
+    handleHashChange();
+    setIsLoaded(true);
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Update URL hash when selected module changes
+  useEffect(() => {
+    if (isLoaded) {
+      if (selectedModule === "Home") {
+        window.history.replaceState(null, '', window.location.pathname);
+      } else {
+        window.location.hash = encodeURIComponent(selectedModule);
+      }
+    }
+  }, [selectedModule, isLoaded]);
 
   useEffect(() => {
     const date = new Date();
     setCurrentDate(date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }));
   }, []);
 
-  const currentUser = { name: "Noor Fatima", avatar: "/default-avatar.png", plan: "Global Scholar" };
+  const [currentUser, setCurrentUser] = useState({
+    name: "Student",
+    avatar: "/default-avatar.png",
+    plan: "Global Scholar"
+  });
+
+  const [profileReadiness, setProfileReadiness] = useState({
+    score: 75,
+    nextStep: "Loading next steps..."
+  });
+
+  // Fetch the user's profile for the Dashboard
+  useEffect(() => {
+    const fetchDashboardProfile = async () => {
+      try {
+        const { profileService } = await import("@/app/services/profileService");
+        const profile = await profileService.getProfile();
+        if (profile) {
+          const userObj = profile.user || {};
+          const fullName = profile.first_name
+            ? `${profile.first_name} ${profile.last_name || ""}`
+            : (userObj.first_name ? `${userObj.first_name} ${userObj.last_name || ""}` : "Student");
+
+          setCurrentUser(prev => ({
+            ...prev,
+            name: fullName.trim() || "Student",
+            avatar: profile.profile_picture || prev.avatar
+          }));
+
+          const readiness = {
+            score: profile.readiness_score ?? 75,
+            nextStep: profile.readiness_next_step ?? "Add your Bank Statement to reach top readiness."
+          };
+          setProfileReadiness(readiness);
+        }
+      } catch (error) {
+        console.error("Failed to fetch profile for Dashboard:", error);
+      }
+    };
+    fetchDashboardProfile();
+  }, []);
 
   // --- CHART DATA (Enhanced) ---
   const successGraphData = {
@@ -73,7 +143,7 @@ export default function DashboardPage() {
   const readinessData = {
     labels: ["Completed", "Remaining"],
     datasets: [{
-      data: [75, 25],
+      data: [profileReadiness.score, 100 - profileReadiness.score],
       backgroundColor: ["#10b981", "rgba(255,255,255,0.1)"],
       borderWidth: 0,
       cutout: "85%",
@@ -152,12 +222,14 @@ export default function DashboardPage() {
                       <div className="w-32 h-32 relative">
                         <Doughnut data={readinessData} options={{ cutout: '80%', plugins: { tooltip: { enabled: false }, legend: { display: false } } }} />
                         <div className="absolute inset-0 flex items-center justify-center flex-col">
-                          <span className="text-3xl font-bold text-white">75%</span>
-                          <span className="text-[10px] text-green-400 uppercase font-bold">Good</span>
+                          <span className="text-3xl font-bold text-white">{profileReadiness.score}%</span>
+                          <span className="text-[10px] text-green-400 uppercase font-bold">
+                            {profileReadiness.score >= 80 ? "Great" : profileReadiness.score >= 50 ? "Good" : "Needs Work"}
+                          </span>
                         </div>
                       </div>
-                      <p className="text-xs text-center text-gray-500 mt-4 px-4">
-                        Add your <strong>Bank Statement</strong> to reach 90%+ readiness.
+                      <p className="text-xs text-center text-gray-500 mt-4 px-4 pr-1">
+                        {profileReadiness.nextStep}
                       </p>
                     </div>
 

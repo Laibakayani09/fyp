@@ -3,11 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Search, 
-  Bell, 
-  HelpCircle, 
-  ChevronDown, 
+import {
+  Search,
+  Bell,
+  HelpCircle,
+  ChevronDown,
   Calendar,
   LogOut,
   User,
@@ -17,14 +17,14 @@ import {
   Check,
   Trash2,
   ExternalLink
-} from "lucide-react"; 
+} from "lucide-react";
 
 export default function Navbar({ onModuleSelect }) {
   const router = useRouter();
   const searchInputRef = useRef(null);
   const [searchValue, setSearchValue] = useState("");
   const [searchResults, setSearchResults] = useState([]);
-  
+
   // Dropdown States
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -32,12 +32,37 @@ export default function Navbar({ onModuleSelect }) {
   const [showCalendar, setShowCalendar] = useState(false);
 
   // 1. User Data
-  const currentUser = {
-    name: "Noor Fatima",
-    email: "noor.fatima@student.com",
-    avatar: "/image.png",
+  const [currentUser, setCurrentUser] = useState({
+    name: "Student",
+    email: "",
+    avatar: "",
     plan: "Student"
-  };
+  });
+
+  useEffect(() => {
+    const fetchNavbarProfile = async () => {
+      try {
+        const { profileService } = await import("@/app/services/profileService");
+        const profile = await profileService.getProfile();
+        if (profile) {
+          const userObj = profile.user || {};
+          const fullName = profile.first_name
+            ? `${profile.first_name} ${profile.last_name || ""}`
+            : (userObj.first_name ? `${userObj.first_name} ${userObj.last_name || ""}` : "Student");
+
+          setCurrentUser({
+            name: fullName.trim() || "Student",
+            email: userObj.email || "No email",
+            avatar: profile.profile_picture || "",
+            plan: "Student"
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch profile for Navbar:", error);
+      }
+    };
+    fetchNavbarProfile();
+  }, []);
 
   // 2. Interactive Notifications
   const [notifications, setNotifications] = useState([
@@ -89,7 +114,7 @@ export default function Navbar({ onModuleSelect }) {
   const handleSearch = (e) => {
     const query = e.target.value;
     setSearchValue(query);
-    if(query.length > 0) {
+    if (query.length > 0) {
       setSearchResults(dummySearchData.filter(item => item.toLowerCase().includes(query.toLowerCase())));
     } else {
       setSearchResults([]);
@@ -98,14 +123,14 @@ export default function Navbar({ onModuleSelect }) {
 
   // 6. Logout Function
   const handleLogout = () => {
-    if(confirm("Are you sure you want to log out?")) {
+    if (confirm("Are you sure you want to log out?")) {
       router.push("/auth/signin");
     }
   };
 
   return (
     <nav className="sticky top-0 z-40 w-full h-20 bg-[#0e0e12]/80 backdrop-blur-xl border-b border-white/5 flex items-center px-4 md:px-8 justify-between relative">
-      
+
       {/* --- LEFT: Search Bar --- */}
       <div className={`flex-1 max-w-xl transition-all ${showMobileSearch ? "absolute inset-0 z-50 bg-[#0e0e12] px-4 flex items-center" : ""}`}>
         <div className={`relative group w-full ${!showMobileSearch && "hidden md:block"}`}>
@@ -120,19 +145,19 @@ export default function Navbar({ onModuleSelect }) {
             className="block w-full pl-10 pr-12 py-2.5 border border-white/10 rounded-xl leading-5 bg-black/20 text-gray-300 placeholder-gray-500 focus:outline-none focus:bg-black/40 focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 sm:text-sm transition-all shadow-inner"
             placeholder="Search universities, visas... (Cmd+K)"
           />
-          
+
           {/* Clear Button */}
           {searchValue && (
             <button onClick={() => { setSearchValue(""); setSearchResults([]); }} className="absolute inset-y-0 right-10 flex items-center text-gray-500 hover:text-white">
-              <X size={14}/>
+              <X size={14} />
             </button>
           )}
 
           <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
             {showMobileSearch ? (
-               <button onClick={() => setShowMobileSearch(false)}><X size={18} className="text-gray-400"/></button>
+              <button onClick={() => setShowMobileSearch(false)}><X size={18} className="text-gray-400" /></button>
             ) : (
-               <span className="text-gray-600 text-xs border border-white/10 rounded px-1.5 py-0.5 pointer-events-none">⌘K</span>
+              <span className="text-gray-600 text-xs border border-white/10 rounded px-1.5 py-0.5 pointer-events-none">⌘K</span>
             )}
           </div>
 
@@ -141,17 +166,17 @@ export default function Navbar({ onModuleSelect }) {
             <div className="absolute top-full mt-2 w-full bg-[#1a1a2e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
               {searchResults.map((result, i) => (
                 <div key={i} className="px-4 py-3 hover:bg-white/5 cursor-pointer text-sm text-gray-300 flex items-center gap-2">
-                  <Search size={14} className="text-gray-500"/>
+                  <Search size={14} className="text-gray-500" />
                   {result}
                 </div>
               ))}
             </div>
           )}
         </div>
-        
+
         {/* Mobile Search Icon Trigger */}
         {!showMobileSearch && (
-          <button 
+          <button
             onClick={() => setShowMobileSearch(true)}
             className="md:hidden p-2 text-gray-400 hover:text-white bg-white/5 rounded-lg"
           >
@@ -162,10 +187,10 @@ export default function Navbar({ onModuleSelect }) {
 
       {/* --- RIGHT: Actions & Profile --- */}
       <div className="flex items-center gap-3 md:gap-4 ml-4">
-        
+
         {/* Calendar Widget */}
         <div className="relative">
-          <div 
+          <div
             onClick={() => setShowCalendar(!showCalendar)}
             className="hidden lg:flex items-center gap-2 text-gray-400 text-xs font-medium border-r border-white/10 pr-4 mr-1 cursor-pointer hover:text-white transition"
           >
@@ -180,8 +205,8 @@ export default function Navbar({ onModuleSelect }) {
               <p className="text-white font-bold mb-2">December 2025</p>
               <div className="grid grid-cols-7 gap-1 text-xs text-gray-400">
                 <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
-                {Array.from({length: 31}, (_, i) => (
-                  <div key={i} className={`p-1 rounded hover:bg-white/10 cursor-pointer ${i === 9 ? "bg-blue-600 text-white" : ""}`}>{i+1}</div>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <div key={i} className={`p-1 rounded hover:bg-white/10 cursor-pointer ${i === 9 ? "bg-blue-600 text-white" : ""}`}>{i + 1}</div>
                 ))}
               </div>
             </div>
@@ -189,7 +214,7 @@ export default function Navbar({ onModuleSelect }) {
         </div>
 
         {/* Help Button (Functional) */}
-        <button 
+        <button
           onClick={() => onModuleSelect && onModuleSelect("Help & Support")} // ✅ Opens Help Section
           className="p-2.5 text-gray-400 hover:text-white hover:bg-white/5 rounded-full transition-all hidden sm:block relative group"
         >
@@ -202,7 +227,7 @@ export default function Navbar({ onModuleSelect }) {
 
         {/* Notifications */}
         <div className="relative">
-          <button 
+          <button
             onClick={() => setShowNotifications(!showNotifications)}
             className="relative p-2.5 text-gray-400 hover:text-white hover:bg-white/5 rounded-full transition-all"
           >
@@ -229,8 +254,8 @@ export default function Navbar({ onModuleSelect }) {
                   </div>
                   <div className="max-h-64 overflow-y-auto">
                     {notifications.length > 0 ? notifications.map((notif) => (
-                      <div 
-                        key={notif.id} 
+                      <div
+                        key={notif.id}
                         onClick={() => markAsRead(notif.id)}
                         className={`p-4 border-b border-white/5 hover:bg-white/5 cursor-pointer transition flex gap-3 group relative ${!notif.read ? "bg-blue-900/10" : ""}`}
                       >
@@ -240,23 +265,23 @@ export default function Navbar({ onModuleSelect }) {
                           <p className="text-[10px] text-gray-500 mt-1">{notif.time}</p>
                         </div>
                         {/* Delete Button (Visible on Hover) */}
-                        <button 
+                        <button
                           onClick={(e) => deleteNotification(e, notif.id)}
                           className="opacity-0 group-hover:opacity-100 p-1 text-gray-500 hover:text-red-400 transition"
                         >
-                          <Trash2 size={14}/>
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     )) : (
                       <div className="p-8 text-center text-gray-500 text-sm flex flex-col items-center gap-2">
-                        <Bell size={24} className="opacity-20"/>
+                        <Bell size={24} className="opacity-20" />
                         No notifications yet
                       </div>
                     )}
                   </div>
                   {unreadCount > 0 && (
                     <button onClick={markAllRead} className="w-full py-3 text-xs text-center text-blue-400 hover:text-blue-300 font-medium border-t border-white/5 flex items-center justify-center gap-2">
-                      <Check size={14}/> Mark all as read
+                      <Check size={14} /> Mark all as read
                     </button>
                   )}
                 </motion.div>
@@ -267,26 +292,26 @@ export default function Navbar({ onModuleSelect }) {
 
         {/* User Profile Dropdown */}
         <div className="relative">
-          <div 
+          <div
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             className="flex items-center gap-3 pl-2 cursor-pointer group select-none"
           >
             {/* Avatar with Fallback */}
             <div className="relative">
-               {currentUser.avatar ? (
-                 <img
+              {currentUser.avatar ? (
+                <img
                   src={currentUser.avatar}
                   alt="User"
                   className="h-9 w-9 rounded-full object-cover border border-white/10 group-hover:border-blue-500/50 transition-all ring-2 ring-transparent group-hover:ring-blue-500/20"
                 />
-               ) : (
-                 <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm border border-white/10">
-                    {currentUser.name.charAt(0)}
-                 </div>
-               )}
+              ) : (
+                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm border border-white/10">
+                  {currentUser.name.charAt(0)}
+                </div>
+              )}
               <div className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-[#0e0e12]"></div>
             </div>
-            
+
             <div className="hidden md:block text-left">
               <p className="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
                 {currentUser.name}
@@ -295,7 +320,7 @@ export default function Navbar({ onModuleSelect }) {
                 {currentUser.plan}
               </p>
             </div>
-            
+
             <ChevronDown size={14} className={`text-gray-500 group-hover:text-white transition-transform duration-300 ${showProfileMenu ? "rotate-180" : ""}`} />
           </div>
 
@@ -314,28 +339,28 @@ export default function Navbar({ onModuleSelect }) {
                     <p className="text-sm text-white font-medium">Signed in as</p>
                     <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
                   </div>
-                  
+
                   <div className="space-y-1">
-                    <button 
-                      onClick={() => { onModuleSelect && onModuleSelect("Profile"); setShowProfileMenu(false); }} 
+                    <button
+                      onClick={() => { onModuleSelect && onModuleSelect("Profile"); setShowProfileMenu(false); }}
                       className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white rounded-lg transition"
                     >
                       <User size={16} /> My Profile
                     </button>
-                    <button 
+                    <button
                       onClick={() => alert("Settings page is under development!")}
                       className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white rounded-lg transition"
                     >
                       <Settings size={16} /> Account Settings
                     </button>
-                    <button 
+                    <button
                       onClick={() => alert("Billing portal opening...")}
                       className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white rounded-lg transition"
                     >
                       <CreditCard size={16} /> Billing & Plan
                     </button>
                     <div className="h-px bg-white/10 my-1"></div>
-                    <button 
+                    <button
                       onClick={handleLogout}
                       className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-lg transition"
                     >
