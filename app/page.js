@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { 
@@ -20,6 +21,12 @@ import {
 
 export default function LandingPage() {
   const router = useRouter();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    setIsLoggedIn(Boolean(token));
+  }, []);
 
   // ✅ Updated Links: Redirect to Sign In first
   const features = [
@@ -91,10 +98,10 @@ export default function LandingPage() {
         </div>
         <div className="flex gap-4">
           <button 
-            onClick={() => router.push("/auth/signin")}
+            onClick={() => router.push(isLoggedIn ? "/dashboard" : "/auth/signin")}
             className="hidden md:block text-gray-300 hover:text-white transition font-medium"
           >
-            Log In
+            {isLoggedIn ? "Go to Dashboard" : "Log In"}
           </button>
           <button 
             onClick={() => router.push("/auth/signup")}
