@@ -126,10 +126,10 @@ export default function SignUp() {
           setShowSuccessModal(false);
           router.push("/auth/signin");
         }}
-        title="Account Created! 🎉"
-        message="Your account has been successfully created. You can now sign in to access your dashboard."
+        title="Check Your Email 📬"
+        message={`A verification link has been sent to ${formData.email}. Please check your inbox and click the link to verify your account before signing in.`}
         type="success"
-        buttonText="Sign In Now"
+        buttonText="Got it"
       />
 
       <motion.div

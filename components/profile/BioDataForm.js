@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { profileService } from "../../app/services/profileService";
-import { Save, Loader2 } from "lucide-react";
+import { Save, Loader2, Target } from "lucide-react";
 
 import StatusModal from "@/components/StatusModal";
 
@@ -29,7 +29,10 @@ export default function BioDataForm() {
         has_travel_history: false,
         has_additional_residency: false,
         has_additional_passport: false,
-        has_visa_refusal_history: false
+        has_visa_refusal_history: false,
+        target_country: "",
+        target_degree_type: "",
+        intended_field: ""
     });
 
     useEffect(() => {
@@ -171,6 +174,37 @@ export default function BioDataForm() {
                     <InputGroup label="Profession Title" name="profession_title" value={formData.profession_title} onChange={handleChange} />
                     <InputGroup label="Current Employer" name="current_employer" value={formData.current_employer} onChange={handleChange} />
                     <InputGroup label="Years of Experience" name="years_of_experience" type="number" value={formData.years_of_experience} onChange={handleChange} />
+
+                    {/* Study Goals */}
+                    <div className="md:col-span-2 mt-4">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-200 dark:border-white/10 pb-2 mb-4 flex items-center gap-2">
+                            <Target size={18} className="text-blue-400" /> Study Goals
+                        </h3>
+                    </div>
+
+                    <SelectGroup label="Target Country" name="target_country" value={formData.target_country} onChange={handleChange} options={[
+                        { label: "— Not set —", value: "" },
+                        { label: "🇺🇸 United States", value: "USA" },
+                        { label: "🇬🇧 United Kingdom", value: "UK" },
+                        { label: "🇨🇦 Canada", value: "CA" },
+                        { label: "🇦🇺 Australia", value: "AU" },
+                        { label: "🇩🇪 Germany", value: "DE" },
+                        { label: "🇳🇿 New Zealand", value: "NZ" },
+                        { label: "🇮🇪 Ireland", value: "IE" },
+                        { label: "🇳🇱 Netherlands", value: "NL" },
+                    ]} />
+
+                    <SelectGroup label="Target Degree" name="target_degree_type" value={formData.target_degree_type} onChange={handleChange} options={[
+                        { label: "— Not set —", value: "" },
+                        { label: "Bachelors / Under-Graduate", value: "Bachelors" },
+                        { label: "Masters / Post-Graduate", value: "Masters" },
+                        { label: "PhD / Doctorate", value: "PhD" },
+                        { label: "Diploma / Certificate", value: "Diploma" },
+                    ]} />
+
+                    <div className="md:col-span-2">
+                        <InputGroup label="Field of Study" name="intended_field" value={formData.intended_field} onChange={handleChange} placeholder="e.g. Computer Science, Business, Engineering" />
+                    </div>
 
                     {/* Flags */}
                     <div className="md:col-span-2 mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">

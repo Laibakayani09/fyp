@@ -15,6 +15,7 @@ export default function FinancialForm() {
         current_monthly_income: "",
         approx_savings: "",
         income_source: "",
+        has_sponsor: false,
         sponsor_name: "",
         sponsor_relationship: ""
     });
@@ -40,7 +41,8 @@ export default function FinancialForm() {
     };
 
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const { name, value, type, checked } = e.target;
+        setFormData({ ...formData, [name]: type === "checkbox" ? checked : value });
     };
 
     const handleSubmit = async (e) => {
@@ -81,8 +83,15 @@ export default function FinancialForm() {
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-200 dark:border-white/10 pb-2 mb-4">Sponsor Details (If Applicable)</h3>
                     </div>
 
-                    <InputGroup label="Sponsor Name" name="sponsor_name" value={formData.sponsor_name} onChange={handleChange} />
-                    <InputGroup label="Relationship to You" name="sponsor_relationship" value={formData.sponsor_relationship} onChange={handleChange} placeholder="e.g. Father, Mother, Uncle" />
+                    <label className="md:col-span-2 flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-black/20 cursor-pointer hover:border-blue-500 transition-all">
+                        <input type="checkbox" name="has_sponsor" checked={formData.has_sponsor} onChange={handleChange} className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">I have a financial sponsor</span>
+                    </label>
+
+                    {formData.has_sponsor && (<>
+                        <InputGroup label="Sponsor Name" name="sponsor_name" value={formData.sponsor_name} onChange={handleChange} />
+                        <InputGroup label="Relationship to You" name="sponsor_relationship" value={formData.sponsor_relationship} onChange={handleChange} placeholder="e.g. Father, Mother, Uncle" />
+                    </>)}
                 </div>
 
                 <div className="flex justify-end pt-6 border-t border-gray-200 dark:border-white/10 mt-6">

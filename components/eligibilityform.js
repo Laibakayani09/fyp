@@ -1,221 +1,208 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { CheckCircle, XCircle, Globe, BookOpen, Award, DollarSign } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Lightbulb, AlertTriangle, Bot } from "lucide-react";
+import { assessmentService } from "@/app/services/assessmentService";
+
+// ── Config ────────────────────────────────────────────────────────────────────
+
+const COUNTRIES = [
+  { label: "🇺🇸 USA",       value: "USA" },
+  { label: "🇬🇧 UK",        value: "UK"  },
+  { label: "🇨🇦 Canada",    value: "CA"  },
+  { label: "🇦🇺 Australia", value: "AU"  },
+  { label: "🇩🇪 Germany",   value: "DE"  },
+];
+
+const DEGREES = [
+  { label: "🎓 Masters / Post-Grad",    value: "Masters"   },
+  { label: "📚 Bachelors / Under-Grad", value: "Bachelors" },
+  { label: "🔬 PhD",                   value: "PhD"       },
+];
+
+const getEligibilityMeta = (score) =>
+  score >= 75 ? { title: "🎉 Eligible",      color: "#4ade80", classes: "border-green-400/50  bg-green-400/10  text-green-400"  } :
+  score >= 50 ? { title: "👍 Possible",      color: "#facc15", classes: "border-yellow-400/50 bg-yellow-400/10 text-yellow-400" } :
+  score >= 30 ? { title: "⚠️ Reach",         color: "#fb923c", classes: "border-orange-400/50 bg-orange-400/10 text-orange-400" } :
+               { title: "❌ Not Eligible",   color: "#f87171", classes: "border-red-400/50    bg-red-400/10    text-red-400"    };
+
+const eligibilityBadge = {
+  likely:   "bg-green-500/20  text-green-300  border-green-500/40",
+  possible: "bg-yellow-500/20 text-yellow-300 border-yellow-500/40",
+  reach:    "bg-orange-500/20 text-orange-300 border-orange-500/40",
+  unlikely: "bg-red-500/20    text-red-300    border-red-500/40",
+};
+
+// ── Component ─────────────────────────────────────────────────────────────────
 
 export default function EligibilityForm() {
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [country, setCountry]   = useState("USA");
+  const [degree, setDegree]     = useState("Masters");
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState(null);
+  const [result, setResult]     = useState(null);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    targetCountry: "Canada",
-    education: "Bachelor's",
-    ieltsScore: "",
-    backlogs: "0",
-    budget: "20000" // USD
-  });
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const checkEligibility = (e) => {
-    e.preventDefault();
+  const checkEligibility = async () => {
     setLoading(true);
     setResult(null);
-
-    // Fake AI Processing Delay
-    setTimeout(() => {
-      // --- MOCK LOGIC (Demo ke liye) ---
-      // Real app mein yeh data Python backend par jayega
-      const score = parseFloat(formData.ieltsScore);
-      let isEligible = true;
-      let reasons = [];
-
-      // Logic: Canada ke liye IELTS 6.5+ chahiye
-      if (formData.targetCountry === "Canada" && score < 6.5) {
-        isEligible = false;
-        reasons.push("Canada requires minimum 6.5 IELTS score.");
-      }
-      
-      // Logic: UK ke liye IELTS 6.0+ chahiye
-      if (formData.targetCountry === "UK" && score < 6.0) {
-        isEligible = false;
-        reasons.push("UK Universities require minimum 6.0 IELTS score.");
-      }
-
-      // Logic: Backlogs check
-      if (parseInt(formData.backlogs) > 5) {
-        isEligible = false;
-        reasons.push("Too many backlogs (Max 5 allowed for top universities).");
-      }
-
-      setResult({
-        eligible: isEligible,
-        message: isEligible ? "High Probability of Visa Acceptance! 🚀" : "Eligibility Criteria Not Met ⚠️",
-        details: reasons.length > 0 ? reasons : ["Your profile looks strong.", "Financials are sufficient."]
+    setError(null);
+    try {
+      const data = await assessmentService.runAssessment({
+        target_country:     country,
+        target_degree_type: degree,
+        max_results:        5,
       });
+      setResult(data);
+    } catch (err) {
+      setError(err?.response?.data?.detail || err.message || "Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
-    }, 1500);
+    }
   };
 
+  const meta  = result ? getEligibilityMeta(result.overall_score) : null;
+  const top3  = result?.matches?.slice(0, 3) || [];
+  const tips  = result?.missing_factors || [];
+
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        
-        {/* LEFT: Input Form */}
-        <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="bg-white/5 border border-white/10 p-6 rounded-2xl"
-        >
-          <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-            <Globe className="text-blue-400"/> Check Your Eligibility
-          </h3>
+    <div className="w-full max-w-3xl mx-auto space-y-6">
 
-          <form onSubmit={checkEligibility} className="space-y-4">
-            
-            {/* Country Select */}
-            <div>
-              <label className="text-gray-400 text-sm mb-1 block">Target Country</label>
-              <select 
-                name="targetCountry" 
-                value={formData.targetCountry}
-                onChange={handleChange}
-                className="w-full bg-black/20 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none"
-              >
-                <option value="Canada">Canada 🇨🇦</option>
-                <option value="UK">United Kingdom 🇬🇧</option>
-                <option value="USA">USA 🇺🇸</option>
-                <option value="Australia">Australia 🇦🇺</option>
-              </select>
-            </div>
-
-            {/* Education & IELTS Row */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-gray-400 text-sm mb-1 block">Education</label>
-                <select 
-                  name="education" 
-                  value={formData.education}
-                  onChange={handleChange}
-                  className="w-full bg-black/20 border border-white/10 rounded-xl p-3 text-white outline-none"
-                >
-                  <option>High School</option>
-                  <option>Bachelor's</option>
-                  <option>Master's</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-gray-400 text-sm mb-1 block">IELTS Score</label>
-                <input 
-                  type="number" 
-                  name="ieltsScore"
-                  placeholder="e.g. 7.0"
-                  step="0.5"
-                  value={formData.ieltsScore}
-                  onChange={handleChange}
-                  className="w-full bg-black/20 border border-white/10 rounded-xl p-3 text-white outline-none"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Backlogs & Budget Row */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-gray-400 text-sm mb-1 block">Backlogs</label>
-                <input 
-                  type="number" 
-                  name="backlogs"
-                  value={formData.backlogs}
-                  onChange={handleChange}
-                  className="w-full bg-black/20 border border-white/10 rounded-xl p-3 text-white outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-gray-400 text-sm mb-1 block">Budget ($)</label>
-                <input 
-                  type="number" 
-                  name="budget"
-                  value={formData.budget}
-                  onChange={handleChange}
-                  className="w-full bg-black/20 border border-white/10 rounded-xl p-3 text-white outline-none"
-                />
-              </div>
-            </div>
-
-            <button 
-              type="submit" 
-              disabled={loading}
-              className="w-full mt-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg"
-            >
-              {loading ? "Analyzing Profile..." : "Check Eligibility"}
-            </button>
-
-          </form>
-        </motion.div>
-
-        {/* RIGHT: Result Display */}
-        <div className="flex flex-col justify-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white/5 border border-white/10 p-8 rounded-2xl h-full flex flex-col justify-center items-center text-center relative overflow-hidden"
-          >
-            {!result ? (
-              // Default State
-              <div className="opacity-50">
-                <div className="w-20 h-20 bg-white/10 rounded-full mx-auto mb-4 flex items-center justify-center">
-                  <BookOpen size={32}/>
-                </div>
-                <h3 className="text-xl font-semibold text-white">Waiting for Input</h3>
-                <p className="text-sm text-gray-400 mt-2">Enter your academic details to see if you qualify for a student visa.</p>
-              </div>
-            ) : (
-              // Result State
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="w-full"
-              >
-                <div className={`w-20 h-20 rounded-full mx-auto mb-4 flex items-center justify-center shadow-2xl
-                  ${result.eligible ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}
-                >
-                  {result.eligible ? <CheckCircle size={40}/> : <XCircle size={40}/>}
-                </div>
-                
-                <h2 className={`text-2xl font-bold mb-2 ${result.eligible ? "text-green-400" : "text-red-400"}`}>
-                  {result.eligible ? "Eligible" : "Not Eligible"}
-                </h2>
-                
-                <p className="text-white font-medium mb-6">{result.message}</p>
-
-                <div className="bg-black/20 rounded-xl p-4 text-left">
-                  <p className="text-xs text-gray-500 uppercase font-bold mb-2">Analysis Report:</p>
-                  <ul className="space-y-2">
-                    {result.details.map((item, i) => (
-                      <li key={i} className="text-sm text-gray-300 flex items-start gap-2">
-                        <span className="mt-1 text-blue-400">➤</span> {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {result.eligible && (
-                  <button className="mt-6 text-sm text-blue-300 hover:text-white underline">
-                    Proceed to Document Checklist →
-                  </button>
-                )}
-              </motion.div>
-            )}
-          </motion.div>
+      {/* ── Form card ── */}
+      <div className="bg-white/5 border border-white/10 rounded-3xl p-6 space-y-5">
+        <div className="flex items-center gap-2">
+          <Bot size={18} className="text-blue-400" />
+          <h2 className="text-white font-bold text-lg">Eligibility AI</h2>
         </div>
 
+        {result && (
+          <p className="text-gray-400 text-sm">
+            Checking admission chances for{" "}
+            <span className="text-white font-semibold">{degree}</span> in{" "}
+            <span className="text-white font-semibold">
+              {COUNTRIES.find(c => c.value === country)?.label || country}
+            </span>.
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Country */}
+          <div className="space-y-1.5">
+            <label className="text-gray-400 text-xs font-semibold uppercase tracking-wide">Destination Country</label>
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Degree */}
+          <div className="space-y-1.5">
+            <label className="text-gray-400 text-xs font-semibold uppercase tracking-wide">Applying For</label>
+            <select
+              value={degree}
+              onChange={(e) => setDegree(e.target.value)}
+              className="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+            >
+              {DEGREES.map((d) => (
+                <option key={d.value} value={d.value}>{d.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <button
+          onClick={checkEligibility}
+          disabled={loading}
+          className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-900/30"
+        >
+          {loading ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              Analyzing Profile…
+            </>
+          ) : (
+            "Check Eligibility"
+          )}
+        </button>
       </div>
+
+      {/* ── Error ── */}
+      {error && (
+        <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3">
+          <AlertTriangle size={16} className="text-red-400 mt-0.5 shrink-0" />
+          <p className="text-red-300 text-sm">{error}</p>
+        </div>
+      )}
+
+      {/* ── Results ── */}
+      <AnimatePresence>
+        {result && meta && (
+          <motion.div
+            key="results"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="space-y-4"
+          >
+            {/* Main verdict card */}
+            <div className={`border-l-4 rounded-2xl p-5 border ${meta.classes} text-center space-y-1`}
+              style={{ borderLeftColor: meta.color }}
+            >
+              <p className="text-2xl font-bold" style={{ color: meta.color }}>{meta.title}</p>
+              <p className="text-white text-base font-semibold tabular-nums">
+                {result.overall_score.toFixed(1)}% overall score
+              </p>
+              <p className="text-gray-400 text-sm">
+                Found {result.total_matches_found} matching programs
+              </p>
+            </div>
+
+            {/* Top 3 matches */}
+            {top3.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-white font-bold text-sm">Top Matches</h3>
+                {top3.map((m, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-semibold text-sm truncate">{m.university_name}</p>
+                      <p className="text-gray-400 text-xs mt-0.5 truncate">{m.program_name}</p>
+                    </div>
+                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 capitalize ${eligibilityBadge[m.eligibility] || "bg-gray-500/20 text-gray-300 border-gray-500/40"}`}>
+                      {m.eligibility}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Improvement tips */}
+            {tips.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-white font-bold text-sm flex items-center gap-2">
+                  <Lightbulb size={15} className="text-yellow-400" /> How to Improve
+                </h3>
+                {tips.map((tip, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-3 bg-yellow-500/10 border border-yellow-500/20 border-l-2 border-l-yellow-400 rounded-xl px-4 py-3"
+                  >
+                    <span className="text-base shrink-0">💡</span>
+                    <p className="text-yellow-200/80 text-sm">{tip}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

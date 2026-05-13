@@ -17,7 +17,7 @@ import {
   Briefcase,
   AlertCircle,
   Calendar,
-  Loader2
+  Loader2,
 } from "lucide-react";
 
 export default function UserProfile() {
@@ -103,12 +103,11 @@ export default function UserProfile() {
     testScore: testScore.overall_score || "-",
     passingYear: education.end_date ? education.end_date.split('-')[0] : "-",
 
-    // 3. Visa & Goals (Placeholder as these fields might not be in backend yet or map to other fields)
-    targetCountry: "Canada", // Logic to be added if backend supports it
-    targetUniversity: "University of Toronto", // Placeholder
+    // 3. Visa & Goals
+    targetCountry: profile?.target_country || localStorage.getItem("sv_target_country") || "Not set",
+    targetDegree: profile?.target_degree_type || localStorage.getItem("sv_target_degree") || "Not set",
+    intendedField: profile?.intended_field || localStorage.getItem("sv_intended_field") || "Not set",
     budget: financial.approx_savings ? `$${financial.approx_savings}` : "Not set",
-    intake: "Fall 2024", // Placeholder
-    studyGap: "None",
     workExp: `${profile?.years_of_experience || 0} Years`,
 
     // 4. Checklist Status
@@ -210,10 +209,9 @@ export default function UserProfile() {
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               <InputField label="Target Country" value={userData.targetCountry} icon={<MapPin size={16} />} />
-              <InputField label="Target University" value={userData.targetUniversity} icon={<BookOpen size={16} />} />
+              <InputField label="Target Degree" value={userData.targetDegree} icon={<GraduationCap size={16} />} />
+              <InputField label="Field of Study" value={userData.intendedField} icon={<BookOpen size={16} />} />
               <InputField label="Budget Range" value={userData.budget} icon={<DollarSign size={16} />} />
-              <InputField label="Preferred Intake" value={userData.intake} icon={<Clock size={16} />} />
-              <InputField label="Study Gap" value={userData.studyGap} icon={<AlertCircle size={16} />} />
               <InputField label="Work Experience" value={userData.workExp} icon={<Briefcase size={16} />} />
             </div>
           </div>

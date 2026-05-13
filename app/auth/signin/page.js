@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { authService } from "../../services/authService";
+import { profileService } from "../../services/profileService";
 import { AlertCircle } from "lucide-react";
 
 function SignInContent() {
@@ -39,7 +40,18 @@ function SignInContent() {
       localStorage.setItem("accessToken", data.access);
       localStorage.setItem("refreshToken", data.refresh);
 
-      // Redirect
+      // Check if onboarding is needed (web users who signed up without filling profile)
+      try {
+        const profile = await profileService.getProfile();
+        const alreadyOnboarded = localStorage.getItem("onboarding_complete");
+        if (!alreadyOnboarded && !profile.nationality) {
+          router.push("/onboarding");
+          return;
+        }
+      } catch {
+        // If profile fetch fails, proceed normally
+      }
+
       router.push("/dashboard");
 
     } catch (error) {
