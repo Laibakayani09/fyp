@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RefreshCw, TrendingUp, Lightbulb, AlertTriangle } from "lucide-react";
+import { RefreshCw, TrendingUp, Lightbulb, AlertTriangle, ExternalLink } from "lucide-react";
 import { profileService } from "@/app/services/profileService";
 import { assessmentService } from "@/app/services/assessmentService";
 
@@ -224,6 +224,18 @@ export default function SuccessForm() {
                 <p className="text-green-400 text-xs mt-2 flex items-center gap-1">
                   <span className="text-green-500">+</span> {m.match_reasons[0]}
                 </p>
+              )}
+              {(m.application_link || m.university_website) && (
+                <div className="flex justify-end mt-3 pt-3 border-t border-white/5">
+                  <a
+                    href={m.application_link || m.university_website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
+                  >
+                    {m.application_link ? "Apply Now" : "Visit Website"} <ExternalLink size={11} />
+                  </a>
+                </div>
               )}
             </motion.div>
           ))}

@@ -51,6 +51,7 @@ apiClient.interceptors.response.use(
                 // Refresh failed -> Logout
                 localStorage.removeItem("accessToken");
                 localStorage.removeItem("refreshToken");
+                localStorage.removeItem("userRole");
                 window.location.href = "/auth/signin";
                 return Promise.reject(error);
             }
@@ -106,6 +107,7 @@ apiClient.interceptors.response.use(
 
                 localStorage.removeItem("accessToken");
                 localStorage.removeItem("refreshToken");
+                localStorage.removeItem("userRole");
                 window.location.href = "/auth/signin";
 
                 return Promise.reject(refreshError);

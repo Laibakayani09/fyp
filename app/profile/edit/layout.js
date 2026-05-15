@@ -20,7 +20,7 @@ export default function ProfileEditLayout({ children }) {
     };
 
     return (
-        <AuthGuard>
+        <AuthGuard allowedRoles={["student"]}>
             <div className="flex min-h-screen bg-[#09090b] text-white relative overflow-hidden font-sans selection:bg-purple-500/30">
                 {/* Background Glows (Matching Dashboard) */}
                 <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-purple-900/20 rounded-full blur-[150px] pointer-events-none" />

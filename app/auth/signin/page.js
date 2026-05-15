@@ -36,11 +36,23 @@ function SignInContent() {
     try {
       const data = await authService.login({ email, password });
 
-      // Store tokens
+      // Store tokens and role (normalize to lowercase for consistent comparison)
       localStorage.setItem("accessToken", data.access);
       localStorage.setItem("refreshToken", data.refresh);
+      const role = (data.role || "student").toLowerCase();
+      localStorage.setItem("userRole", role);
 
-      // Check if onboarding is needed (web users who signed up without filling profile)
+      // Admins and agents go directly to their dashboards
+      if (role === "admin") {
+        router.push("/admin");
+        return;
+      }
+      if (role === "agent") {
+        router.push("/agent");
+        return;
+      }
+
+      // Students: check if onboarding is needed
       try {
         const profile = await profileService.getProfile();
         const alreadyOnboarded = localStorage.getItem("onboarding_complete");

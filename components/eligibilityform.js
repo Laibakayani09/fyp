@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lightbulb, AlertTriangle, Bot } from "lucide-react";
+import { Lightbulb, AlertTriangle, Bot, ExternalLink } from "lucide-react";
 import { assessmentService } from "@/app/services/assessmentService";
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -169,7 +169,7 @@ export default function EligibilityForm() {
                 {top3.map((m, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3"
+                    className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3"
                   >
                     <div className="flex-1 min-w-0">
                       <p className="text-white font-semibold text-sm truncate">{m.university_name}</p>
@@ -178,6 +178,16 @@ export default function EligibilityForm() {
                     <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 capitalize ${eligibilityBadge[m.eligibility] || "bg-gray-500/20 text-gray-300 border-gray-500/40"}`}>
                       {m.eligibility}
                     </span>
+                    {(m.application_link || m.university_website) && (
+                      <a
+                        href={m.application_link || m.university_website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
+                      >
+                        {m.application_link ? "Apply" : "Website"} <ExternalLink size={10} />
+                      </a>
+                    )}
                   </div>
                 ))}
               </div>

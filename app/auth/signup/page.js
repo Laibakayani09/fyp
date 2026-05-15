@@ -1,19 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, Mail, User, Lock, Phone, CheckCircle, AlertCircle, Check, X } from "lucide-react";
 import { authService } from "../../services/authService";
 import StatusModal from "@/components/StatusModal";
 
-export default function SignUp() {
+function SignUpContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  // Capture UTM params from URL (e.g. ?utm_source=facebook&utm_medium=social)
+  const utmSource   = searchParams.get("utm_source")   || "";
+  const utmMedium   = searchParams.get("utm_medium")   || "";
+  const utmCampaign = searchParams.get("utm_campaign") || "";
 
 
 
@@ -78,11 +84,14 @@ export default function SignUp() {
       const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
 
       const payload = {
-        first_name: firstName,
-        last_name: lastName || "User", // Fallback if no last name
-        email: formData.email,
+        first_name:   firstName,
+        last_name:    lastName || "User",
+        email:        formData.email,
         phone_number: formData.phone,
-        password: formData.password,
+        password:     formData.password,
+        utm_source:   utmSource,
+        utm_medium:   utmMedium,
+        utm_campaign: utmCampaign,
       };
 
       await authService.register(payload);
@@ -288,5 +297,13 @@ function PasswordRequirement({ met, text }) {
       {met ? <Check size={14} /> : <div className="w-3.5 h-3.5 rounded-full border border-white/30" />}
       <span>{text}</span>
     </div>
+  );
+}
+
+export default function SignUp() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#0A0A0A] text-white">Loading...</div>}>
+      <SignUpContent />
+    </Suspense>
   );
 }

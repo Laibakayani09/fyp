@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, X } from "lucide-react";
+import { Search, X, ExternalLink } from "lucide-react";
 import apiClient from "@/app/lib/apiClient";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -349,11 +349,21 @@ export default function UniversityCompareForm() {
             {/* University header cards */}
             <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-center">
               {/* Card A */}
-              <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-5 text-center">
-                <div className="text-4xl mb-2">{compareData.university_a?.flag || "🏛️"}</div>
+              <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-5 text-center flex flex-col items-center gap-2">
+                <div className="text-4xl">{compareData.university_a?.flag || "🏛️"}</div>
                 <p className="text-white font-bold text-sm leading-snug">{compareData.university_a?.university_name}</p>
-                <p className="text-blue-300 text-xs mt-1">{compareData.university_a?.program_name}</p>
-                <p className="text-gray-500 text-xs mt-0.5">{compareData.university_a?.city}, {compareData.university_a?.country}</p>
+                <p className="text-blue-300 text-xs">{compareData.university_a?.program_name}</p>
+                <p className="text-gray-500 text-xs">{compareData.university_a?.city}, {compareData.university_a?.country}</p>
+                {(compareData.university_a?.application_link || compareData.university_a?.website) && (
+                  <a
+                    href={compareData.university_a.application_link || compareData.university_a.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
+                  >
+                    {compareData.university_a.application_link ? "Apply Now" : "Visit Website"} <ExternalLink size={11} />
+                  </a>
+                )}
               </div>
 
               {/* VS middle */}
@@ -363,11 +373,21 @@ export default function UniversityCompareForm() {
               </div>
 
               {/* Card B */}
-              <div className="bg-purple-500/10 border border-purple-500/30 rounded-2xl p-5 text-center">
-                <div className="text-4xl mb-2">{compareData.university_b?.flag || "🏛️"}</div>
+              <div className="bg-purple-500/10 border border-purple-500/30 rounded-2xl p-5 text-center flex flex-col items-center gap-2">
+                <div className="text-4xl">{compareData.university_b?.flag || "🏛️"}</div>
                 <p className="text-white font-bold text-sm leading-snug">{compareData.university_b?.university_name}</p>
-                <p className="text-purple-300 text-xs mt-1">{compareData.university_b?.program_name}</p>
-                <p className="text-gray-500 text-xs mt-0.5">{compareData.university_b?.city}, {compareData.university_b?.country}</p>
+                <p className="text-purple-300 text-xs">{compareData.university_b?.program_name}</p>
+                <p className="text-gray-500 text-xs">{compareData.university_b?.city}, {compareData.university_b?.country}</p>
+                {(compareData.university_b?.application_link || compareData.university_b?.website) && (
+                  <a
+                    href={compareData.university_b.application_link || compareData.university_b.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-colors"
+                  >
+                    {compareData.university_b.application_link ? "Apply Now" : "Visit Website"} <ExternalLink size={11} />
+                  </a>
+                )}
               </div>
             </div>
 
